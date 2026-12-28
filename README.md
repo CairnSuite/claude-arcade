@@ -1,6 +1,6 @@
 # Claude Arcade
 
-Four small, cozy games for your phone or computer, built with Claude.
+Four small, cozy games for your phone or computer, made by Aidan Allman with Claude.
 
 **[Play them in your browser](https://cairnsuite.github.io/claude-arcade/)**
 
