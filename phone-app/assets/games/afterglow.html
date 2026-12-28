@@ -2260,7 +2260,7 @@ class Post {
 return { UTIL_FS, Post };
 })();
 const $gfx_renderer = (() => { // src/gfx/renderer.js
-// AFTERGLOW renderer. API is the contract in docs/DESIGN.md. Additive extras:
+// AFTERGLOW renderer. Extras:
 //   r.ready            Promise, true as soon as the title can be drawn (render() before that just clears to black, never blocks); false if this device cannot.
 //   r.progress         0..1 real progress of that first set. Everything else compiles behind the title; each effect joins when it is ready. r.full = all in and warmed.
 //                      Blooms asked for before r.canGrow wait and open the moment they can.
@@ -4331,7 +4331,7 @@ return { dateKey, shortDate, longDate, catSVG, Year };
 const $ui = (() => { // src/ui.js
 // AFTERGLOW interface.  import {UI} from './ui.js'; const ui = new UI(document.getElementById('ui'), handlers)
 //
-// The contract in docs/DESIGN.md holds as written. What is added on top (all optional):
+// Extras on top of the basic interface (all optional):
 //
 // DATA. The UI reads photos, stamps, unlocked nights, best, car, muted and settings from save.js by itself every time a screen opens,
 //   and writes muted, settings and car back itself. Give it the real names once and it needs nothing else:
@@ -5851,7 +5851,7 @@ class Scribble {
 return { Bot, Scribble };
 })();
 const $art_lots = (() => { // src/art/lots.js
-// AFTERGLOW lots: six nights composed by hand. export LOTS (see docs/DESIGN.md).
+// AFTERGLOW lots: six nights composed by hand. export LOTS.
 // Tuple helpers below keep the tables readable. Types are PROPS keys. Fronts face +z at h = 0; vehicles, cat and arrows face +x at h = 0.
 // Backdrop buildings and "edge_*" furniture stand outside the half extents with r 0. Their emissive wants the lot's overall glow as wake.
 // decals: every one has {kind,x,z,h} plus: bays {n,bw,l,head}, arrow {l,w}, text {text,size}, crossing {w,l}, manhole {r}, circle {r,lw,fill}, line {pts:[[x,z]..] or l, lw, dash}; colour {color:[r,g,b] linear, a}.
@@ -6301,7 +6301,7 @@ const lazy = (defs, o = {}) => { for (const k in defs) Object.defineProperty(o, 
 return { TAU, clamp, lerp, smooth, hex, mixc, rng, noise, rusty, grad, trs, xform, deform, join, subdivide, box, skin, lathe, cyl, ball, ring, tube, curve, rounded, arc, extrude, stack, blob, smin, sdEll, sdCap, strokeText, Mesh, make, lazy };
 })();
 const $art_props = (() => { // src/art/props.js
-// AFTERGLOW props, hearts and critters. export PROPS + animatePart (see docs/DESIGN.md).
+// AFTERGLOW props, hearts and critters. export PROPS + animatePart.
 // Meshes build on first use, then stay cached (PROPS entries are lazy getters, enumerable).
 //
 // CONVENTIONS
@@ -7282,7 +7282,7 @@ function tonight(key) { const P = plan(dayOf(key)); for (let i = 0; i < 40; i++)
 return { PALETTES, THEMES, CATS, LAYOUTS, keyFor, season, tonight };
 })();
 const $art_cars = (() => { // src/art/cars.js
-// AFTERGLOW cars. export CARS (see docs/DESIGN.md). Meshes build on first use and are then cached.
+// AFTERGLOW cars. export CARS. Meshes build on first use and are then cached.
 // Additive extras: car.seat [x,y,z] = where the cat sits (y === car.roof); car.wheels[0..1] are the front (steering) pair;
 // car.r = wheel radius (spin wheels by distance / r, as pitch); car.head [[x,y,z]x2] = headlight positions; car.paint = main hex colour.
 // Emissive: brake lamps use wake (0..1). Headlights, running tail lamps and cabin glow are material 3 (always on).

@@ -6,7 +6,7 @@ Four small, cozy games for your phone or computer, built with Claude.
 
 | [Soft Green](https://cairnsuite.github.io/claude-arcade/soft-green/) | [Night Plow](https://cairnsuite.github.io/claude-arcade/night-plow/) | [Afterglow](https://cairnsuite.github.io/claude-arcade/afterglow/) | [Pocket Planet](https://cairnsuite.github.io/claude-arcade/pocket-planet/) |
 |---|---|---|---|
-| ![Soft Green](media/soft-green.png) | ![Night Plow](media/night-plow.png) | ![Afterglow](media/afterglow.png) | ![Pocket Planet](media/pocket-planet.png) |
+| <img src="media/soft-green.jpg" width="200" alt="Soft Green"> | <img src="media/night-plow.jpg" width="200" alt="Night Plow"> | <img src="media/afterglow.jpg" width="200" alt="Afterglow"> | <img src="media/pocket-planet.jpg" width="200" alt="Pocket Planet"> |
 
 - **Soft Green**: mini golf with no club. Press and pull the lawn like a blanket to roll a sleepy ball home to bed.
 - **Night Plow**: drive a small snowplow through a sleeping town and light up a home with every street you open.
