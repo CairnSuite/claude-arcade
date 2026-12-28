@@ -2,9 +2,9 @@
 
 Four small, cozy games for your phone or computer, made by Aidan Allman with Claude.
 
-**[Play them in your browser](https://cairnsuite.github.io/claude-arcade/)**
+**[Play them in your browser](https://aidanallman.github.io/claude-arcade/)**
 
-| [Soft Green](https://cairnsuite.github.io/claude-arcade/soft-green/) | [Night Plow](https://cairnsuite.github.io/claude-arcade/night-plow/) | [Afterglow](https://cairnsuite.github.io/claude-arcade/afterglow/) | [Pocket Planet](https://cairnsuite.github.io/claude-arcade/pocket-planet/) |
+| [Soft Green](https://aidanallman.github.io/claude-arcade/soft-green/) | [Night Plow](https://aidanallman.github.io/claude-arcade/night-plow/) | [Afterglow](https://aidanallman.github.io/claude-arcade/afterglow/) | [Pocket Planet](https://aidanallman.github.io/claude-arcade/pocket-planet/) |
 |---|---|---|---|
 | <img src="media/soft-green.jpg" width="200" alt="Soft Green"> | <img src="media/night-plow.jpg" width="200" alt="Night Plow"> | <img src="media/afterglow.jpg" width="200" alt="Afterglow"> | <img src="media/pocket-planet.jpg" width="200" alt="Pocket Planet"> |
 
@@ -20,7 +20,7 @@ Every game has a how-to screen, saves your progress on your device, and has some
 You need [Node](https://nodejs.org) 18 or newer. There is nothing else to install.
 
 ```bash
-git clone https://github.com/CairnSuite/claude-arcade.git
+git clone https://github.com/aidanallman/claude-arcade.git
 cd claude-arcade
 npm start
 ```
