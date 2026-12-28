@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Night Plow level sheet</title>
+<style>@font-face{font-family:Overpass;src:url(../fonts/overpass-latin-wght-normal.woff2);font-weight:100 900}html,body{margin:0;height:100%;background:#0d1230;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+// ?night=1..8|title|snowday|daily:2026-01-01  &bare=1 (no snow) &awake=1 &dawn=0..1 &x &z &d &yaw &pitch &check=1
+import { createRenderer } from '../src/render.js'; import { Snow } from '../src/snow.js'; import { buildLevel, checkLevel } from '../src/level.js'; import { NIGHTS, TITLE, SNOW_DAY, makeDaily } from '../src/levels.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, n = q.get('night') || '1', R = createRenderer(document.getElementById('c')); R.adaptive = false;
+await TITLE.ready(); const def = n === 'title' ? TITLE : n === 'snowday' ? SNOW_DAY : n.startsWith('daily') ? makeDaily(n.slice(6)) : NIGHTS[n - 1];
+if (q.has('check')) { const rows = []; for (const d of [...NIGHTS, SNOW_DAY, ...Array.from({ length: num('check', 30) }, (_, i) => makeDaily('2026-01-' + i))]) { const t = performance.now(), L = buildLevel(d, R), ms = performance.now() - t; const bad = checkLevel(L); rows.push(`${d.id} ${d.date || ''} area ${L.roadArea | 0} homes ${L.sections.length} [${L.sections.map(s => (s.cells * .04) | 0).join(' ')}] items ${L.items.length} lamps ${L.lamps.length} ${ms | 0}ms ${bad.length ? 'BAD ' + bad.join('; ') : 'ok'}`); L.dispose(); } console.log(rows.join('\n')); window.__rows = rows; }
+const L = buildLevel(def, R); if (q.has('bare')) for (let i = 0; i < L.h0.length; i++) if (q.get('bare') === '2' || L.road[i]) L.h0[i] = 0;
+const S = new Snow({ size: L.size, solid: L.solid, h: L.h0, road: L.road, section: L.section, sections: L.sections.length }); R.setLevel(L, S, L.groundCanvas); for (const l of L.lamps) l.handle = R.lamps.add(l); R.setDawn(num('dawn', 0));
+if (q.has('awake')) for (const h of L.houses) h.wakeNow(); const ctx = { R, snow: S, level: L, plow: { x: 99, z: 99, speed: 0 }, fx: { powder() {}, smoke() {}, glint() {} } }; let T = 0;
+window.__l = { L, S, R, checkLevel }; console.log('check', JSON.stringify(checkLevel(L)), 'area', L.roadArea | 0);
+(function loop() { T += 1 / 60; L.update(1 / 60, T, ctx); const c = R.camera, yaw = num('yaw', 11.5) * Math.PI / 180, p = num('pitch', 50) * Math.PI / 180, d = num('d', L.size * 2), x = num('x', 0), z = num('z', 0); c.position.set(x + Math.sin(yaw) * Math.cos(p) * d, Math.sin(p) * d, z + Math.cos(yaw) * Math.cos(p) * d); c.lookAt(x, 0, z); R.render(1 / 60); window.__stats = R.stats(); requestAnimationFrame(loop); })();
+</script>

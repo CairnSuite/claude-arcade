@@ -1,0 +1,2 @@
+// Stand-in for src/dawn.js during development: 6 s of palette change and a wide shot.
+export function playDawn(game) { let t = 0; const R = game.R; return { capture: false, done: false, skip() { t = 6; }, update(dt) { t += dt; R.setDawn(Math.min(1, .5 + t / 8)); this.capture = t > 5 && t < 5.2; this.done = t > 6; const d = 90; R.camera.position.set(12, d * .6, d * .75); R.camera.lookAt(0, 0, 0); } }; }

@@ -1,0 +1,16 @@
+{
+  "name": "afterglow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Every night is one long-exposure photograph, and your tiny car is the brush.",
+  "scripts": {
+    "start": "node serve.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "check:serve": "node tools/check-serve.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

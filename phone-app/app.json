@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Claude Arcade",
+    "slug": "claude-arcade",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07080c",
+    "ios": { "supportsTablet": true },
+    "android": { "adaptiveIcon": { "backgroundColor": "#07080c", "foregroundImage": "./assets/icon.png" } },
+    "plugins": ["expo-asset", "expo-sharing", ["expo-splash-screen", { "backgroundColor": "#07080c", "image": "./assets/icon.png", "imageWidth": 120 }], "expo-status-bar"]
+  }
+}

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Night Plow handbook harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../src/guide.css"></head>
+<body><canvas id="game"></canvas><div id="ui"><div class="screens"></div></div>
+<script type="module">
+// ?p=0..12  &touch=0|1  &calm
+import { guideNode } from '../src/guide.js';
+import { ICON } from '../src/art.js';
+const VEHICLES = [['Pip', 3.4, 7.4, 1], ['Marigold', 4.1, 5.8, 1.55], ['Comet', 2.6, 9.4, .7], ['Whirligig', 3.1, 6.2, 1.3], ['Big Dipper', 4.8, 5.6, 2.3]].map(([name, bladeW, maxSpeed, power]) => ({ name, bladeW, maxSpeed, power }));
+const Q = new URLSearchParams(location.search), ui = document.getElementById('ui');
+if (Q.has('calm')) ui.dataset.calm = '';
+const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const btn = (cls, text, icon, fn, o = {}) => { const b = el(`<button type="button" class="${cls}" ${o.aria ? `aria-label="${o.aria}"` : ''}>${icon ? ICON[icon] : ''}${text ? `<span>${text}</span>` : ''}</button>`); b.addEventListener('click', () => fn(b)); return b; };
+const node = window.G = guideNode({ el, btn, close: () => { window.__closed = true; }, touch: Q.has('touch') ? Q.get('touch') === '1' : matchMedia('(pointer: coarse)').matches, vehicles: VEHICLES, buzz() {} });
+ui.querySelector('.screens').append(node); ui.dataset.screen = 'guide';
+if (Q.has('p')) node.guide.go(+Q.get('p'), true);
+</script></body></html>

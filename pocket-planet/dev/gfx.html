@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>gfx harness</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="gl"></canvas>
+<script type="module">
+// Fake worlds for the renderer. window.G drives it: G.world, G.cam, G.scene(name, opts), G.emit(name, data)
+import { createRenderer } from '/src/gfx/renderer.js';
+import { buildAtlas } from '/src/art/atlas.js';
+import { bus } from '/src/bus.js';
+import * as sim from '/src/sim/world.js';
+const TAU = Math.PI * 2, N = 512, SUN = -2.36, cv = document.getElementById('gl');
+let t0 = performance.now(); const atlas = buildAtlas(5); const tAtlas = performance.now() - t0; t0 = performance.now();
+const r = createRenderer(cv, atlas); const fit = () => r.resize(innerWidth, innerHeight, devicePixelRatio); fit(); addEventListener('resize', fit);
+const G = window.G = { r, atlas, tAtlas, tInit: performance.now() - t0, bus, emit: bus.emit, run: true, speed: 1, tick: null };
+const bump = (i, c, w) => { let d = Math.abs(i / N * TAU - c); d = Math.min(d, TAU - d); return Math.exp(-d * d / (w * w)); };
+function base(R) {
+  const f = () => new Float32Array(N), p = { N, R, ground: f(), water: f(), green: f(), snow: f(), heat: f(), disp: f(), spin: 0, spinVel: 0, swirl: 4, pigment: { clay: 1, ice: 0, ember: 0, seed: 0 }, face: { mood: 'calm', lookX: 0, lookY: 0, blink: 0, mouth: 0.05, blush: 0.25, scale: 1 } };
+  p.ground.fill(R);
+  return { t: 0, sky: 0, phase: 'play', planet: p, rocks: [], props: [], critters: [], clouds: [], moons: [], wish: null, residents: new Set(), bounds: {},
+    hand: { x: 0, y: 178, kind: 'clay', next: 'ice', reload: 1, pullX: 0, pullY: 0, power: 0, aiming: false, path: new Float32Array(180), pathN: 0, pathHit: false, visible: true } };
+}
+let id = 1; const rock = (kind, tier, x, y, o = {}) => ({ id: id++, kind, tier, r: [0, 11, 15, 20, 27][tier], x, y, vx: 0, vy: 0, squash: 0, sqA: 0, laps: 0, lapFrac: 0, charge: 0, state: 'fly', sink: 0, trail: [x, y], seed: (id * 0.377) % 1, ...o });
+const prop = (sprite, a, o = {}) => ({ id: id++, sprite, a, size: 1, grow: 1, lean: 0, flip: id % 2 > 0, sink: 0.9, layer: id % 2, glow: 0, ...o });
+const crit = (type, a, o = {}) => ({ id: id++, type, a, alt: 0, dir: 1, frame: 0, scale: 1, lean: 0, sleep: false, layer: 1, ...o });
+function level(p, vol) { let lo = 0, hi = 200; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; let v = 0; for (let i = 0; i < N; i++) v += Math.max(0, m - p.ground[i]); v > vol * N ? hi = m : lo = m; } for (let i = 0; i < N; i++) p.water[i] = Math.max(0, lo - p.ground[i]); }
+function world(R, vol, seas = [3.6], hills = [[0.6, 0.3, 0.16], [5.0, 0.2, 0.12], [1.9, 0.35, 0.07]]) {
+  const w = base(R), p = w.planet; for (let i = 0; i < N; i++) { let g = R; for (const s of seas) g -= bump(i, s, 0.62) * R * 0.17; for (const h of hills) g += bump(i, h[0], h[1]) * R * h[2]; g += Math.sin(i * 0.11) * R * 0.008 + Math.sin(i * 0.31 + 2) * R * 0.004; p.ground[i] = g; }
+  level(p, vol * R); return w;
+}
+const S = {
+  crumb: () => base(26),
+  pebble: () => { const w = world(44, 0.03); const p = w.planet; p.pigment = { clay: 0.55, ice: 0.2, ember: 0.05, seed: 0.2 }; p.swirl = 8; for (let i = 0; i < N; i++) p.green[i] = Math.min(1, 1.4 * bump(i, 5.2, 0.7)) * (p.water[i] < 0.2 ? 1 : 0.1); [4.8, 5.05, 5.3, 5.6].forEach((a, k) => w.props.push(prop(['tree_round', 'tree_pine', 'tree_round', 'bush'][k], a, { size: 0.8 }))); w.critters.push(crit('sheep', 5.45)); return w; },
+  full: () => { const w = world(92, 0.035, [3.5, 1.2]), p = w.planet; p.pigment = { clay: 0.4, ice: 0.25, ember: 0.12, seed: 0.23 }; p.swirl = 38; for (let i = 0; i < N; i++) { const dry = p.water[i] < 0.2; p.green[i] = dry ? Math.min(1, 1.6 * bump(i, 5.0, 0.8) + 1.3 * bump(i, 2.3, 0.45)) : 0.1; p.snow[i] = Math.min(1, 1.5 * bump(i, 0.6, 0.22)); p.heat[i] = bump(i, 0.05, 0.10); }
+    const list = [['tree_round', 4.3], ['tree_pine', 4.42], ['world_tree', 4.72], ['cabin', 5.02], ['tree_tall', 5.18], ['tree_round', 5.3], ['tree_maple', 5.45], ['tree_maple', 5.55], ['bush', 5.63], ['grass', 5.1], ['flower_a', 4.9], ['flower_b', 4.58], ['mushroom', 4.52], ['tree_pine', 2.2], ['cabin', 2.4], ['tree_round', 2.55], ['tree_round', 2.08], ['lighthouse', 1.86], ['tree_snow', 0.5], ['tree_snow', 0.72], ['coral_a', 3.45], ['coral_b', 3.62], ['kelp', 3.3], ['crystal_a', 0.35], ['tree_palm', 4.1], ['reed', 2.75]];
+    for (const [s, a] of list) { const n = Math.max(0, Math.min(1, (-0.0 - Math.cos(a - SUN)) * 2)); w.props.push(prop(s, a, { glow: n, layer: ['world_tree', 'cabin', 'lighthouse'].includes(s) ? 0 : id % 2 })); if (s === 'cabin') w.props.push(prop('cabin_lit', a, { glow: n, layer: 0, flip: w.props.at(-1).flip })); }
+    w.critters.push(crit('sheep', 4.62), crit('fox', 5.5, { dir: -1 }), crit('whale', 3.75, { alt: -7 }), crit('boat', 3.4), crit('fish', 3.55, { alt: -5 }), crit('penguin', 0.8), crit('bird', 5.2, { alt: 32 }), crit('giraffe', 5.36), crit('crab', 2.85)); for (let k = 0; k < 6; k++) w.critters.push(crit('firefly', 2.1 + k * 0.09, { alt: 10 + (k * 7) % 13 }));
+    w.clouds.push({ id: 1, a: -1.5, alt: 34, size: 1, rain: 0, puff: 1, dark: 0.05, seed: 0.3 }, { id: 2, a: 0.1, alt: 30, size: 1.2, rain: 1, puff: 1, dark: 0.6, seed: 0.7 }, { id: 3, a: -2.6, alt: 32, size: 1.1, rain: 1, puff: 1, dark: 0.55, seed: 0.55 }); w.moons.push({ a: -0.9, dist: 176, r: 15, kind: 'geode', seed: 0.4, rabbit: true }); return w; },
+  kinds: () => { const w = base(26); w.planet.R = 26; const K = ['clay', 'ice', 'ember', 'seed', 'cloud', 'geode', 'meadow', 'reef', 'maple', 'snow', 'star']; K.forEach((k, i) => w.rocks.push(rock(k, 4, -92 + (i % 3) * 92, -262 + Math.floor(i / 3) * 86 + (i > 5 ? 96 : 0)))); return w; },
+  neck: () => { const w = world(60, 0.03), a = -1.2; w.rocks.push(rock('clay', 3, -70, -92), rock('ice', 2, -44, -108), rock('seed', 3, Math.cos(a) * 77, Math.sin(a) * 77, { squash: -0.3, sqA: a }), rock('ember', 3, Math.cos(0.2) * 70, Math.sin(0.2) * 70, { state: 'sink', sink: 0.35 }), rock('star', 2, 30, 110, { charge: 1, laps: 3 })); return w; },
+  flight: () => { const w = S.pebble(); const mk = (kind, r0, a0, da, laps, frac, ch) => { const t = []; for (let i = 0; i < 60; i++) { const a = a0 - da * (60 - i) / 60, r = r0 + (60 - i) * 0.35; t.push(Math.cos(a) * r, Math.sin(a) * r); } return rock(kind, 2, Math.cos(a0) * r0, Math.sin(a0) * r0, { vx: -Math.sin(a0) * 230 * Math.sign(da), vy: Math.cos(a0) * 230 * Math.sign(da), sqA: a0 + Math.PI / 2, squash: 0.12, trail: t, laps, lapFrac: frac, charge: ch }); };
+    w.rocks.push(mk('ember', 88, -0.6, 3.4, 2, 0.62, 0.6), mk('ice', 104, 2.4, -2.6, 0, 0.4, 0)); return w; },
+  aim: () => { const w = S.pebble(), h = w.hand; Object.assign(h, { aiming: true, pullX: 30, pullY: 38, power: 0.8, kind: 'seed', next: 'ember' }); let x = 30, y = 214, vx = -150, vy = -330, n = 0; for (let k = 0; k < 900 && n < 88; k++) { const r = Math.hypot(x, y), d = 1 / 240; vx -= x / r * 230 * 230 / r * d; vy -= y / r * 230 * 230 / r * d; x += vx * d; y += vy * d; if (k % 6 === 0) { h.path[n * 2] = x; h.path[n * 2 + 1] = y; n++; } if (r < 56) break; } h.pathN = n; h.pathHit = true; return w; },
+};
+G.scene = (name, o = {}) => { const w = S[name](); G.world = w; if (o.sky !== undefined) w.sky = o.sky; if (o.mood) w.planet.face.mood = o.mood; if (o.spin) w.planet.spin = o.spin; Object.assign(w.hand, o.hand || {}); const t = (w.planet.R - 26) / 67, f = Math.min(innerWidth / 390, innerHeight / 800), sc = o.scale || f * (1.86 + (1 - 1.86) * Math.pow(Math.max(0, t), 0.75)); G.cam = { x: 0, y: (0.5 - 0.41) * innerHeight / sc, scale: sc, shakeX: 0, shakeY: 0, roll: 0, ...(o.cam || {}) }; w.hand.y = (0.41 < 1 ? Math.min(0.8 * innerHeight, innerHeight - 118 * f) - 0.41 * innerHeight : 0) / sc; if (o.next) o.next(w); return w; };
+// a real planet, played by a bot: G.grown(growth, {sky, seed, mood})
+G.grown = (g, o = {}) => { const w = sim.createWorld({ sky: o.sky || 0, seed: o.seed || 5 }); w.phase = 'play'; const V = () => sim.applyView(w, sim.viewFor(w.planet.R, innerWidth, innerHeight)); V(); let k = 0; while (w.growth < g && k++ < 60000) { if (k % 240 === 0) V(); if (w.hand.reload >= 1 && w.rocks.length < 3 && k % 40 === 0) { const s = Math.random() < 0.5 ? 1 : -1; sim.flick(w, s * (140 + Math.random() * 110), -(250 + Math.random() * 110)); } sim.step(w, 1 / 120); } for (let i = 0; i < (o.settle ?? 10) * 120; i++) sim.step(w, 1 / 120); V(); G.world = w; if (o.spin !== undefined) w.planet.spin = o.spin; const t = (w.planet.R - 26) / 67, f = Math.min(innerWidth / 390, innerHeight / 800), sc = o.scale || f * (1.86 - 0.86 * Math.pow(Math.max(0, t), 0.75)); G.cam = { x: 0, y: 0.09 * innerHeight / sc, scale: sc, shakeX: 0, shakeY: 0, roll: 0, ...(o.cam || {}) }; G.tick = o.live === false ? null : (w2, dt) => { acc += dt; while (acc > 1 / 120) { sim.step(w2, 1 / 120); acc -= 1 / 120; } }; return [w.growth, w.props.length, w.critters.length, w.clouds.length, k]; }; let acc = 0; G.sim = sim;
+G.wobble = 0; let last = performance.now(); const q = new URLSearchParams(location.search); G.scene(q.get('s') || 'pebble', { sky: +(q.get('sky') || 0) });
+const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000) * G.speed; last = now; if (G.run) { G.world.t += dt; if (G.tick) G.tick(G.world, dt); r.render(G.world, G.cam, dt, 0); } requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+G.ready = true;
+</script>

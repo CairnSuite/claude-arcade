@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Planet sound board</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#16242f;color:#f6e7cb;font:600 14px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui}
+h2{font-size:15px;margin:22px 0 8px}main{max-width:980px;margin:auto}.g{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:#16242f;background:#f6e7cb;border:0;border-radius:14px;padding:10px 14px;cursor:pointer;touch-action:manipulation}button:active{background:#f4c361;transform:scale(.97)}
+label{display:grid;gap:4px;width:150px}input{accent-color:#ef7d4f;width:100%}table{border-collapse:collapse;font:12px ui-monospace,monospace;margin-top:10px}td,th{padding:3px 9px;text-align:right}td:first-child,th:first-child{text-align:left}.bad{color:#ef7d4f}
+</style><main><div id="b"></div><h2>Levels</h2><button id="run">Measure every sound</button><table id="t"></table></main>
+<script type="module">
+import { bus } from '../src/bus.js';
+import { createAudio } from '../src/audio/audio.js';
+import { createEngine, RULES } from '../src/audio/engine.js';
+import { FX, KINDS, RESIDENTS } from '../src/audio/foley.js';
+import { PHRASES } from '../src/audio/voice.js';
+import { buildTexture } from '../src/audio/textures.js';
+const audio = createAudio(); window.audio = audio; window.bus = bus;
+/* ---- a stand-in planet driven by sliders ---- */
+export function fakeWorld() {
+  const N = 512, f = () => new Float32Array(N);
+  return { t: 0, timeScale: 1, sky: 0, growth: 0, stage: 0, residents: new Set(), clouds: [], props: [], rocks: [], critters: [], moons: [], hand: null,
+    planet: { N, R: 30, water: f(), green: f(), snow: f(), heat: f(), spin: 0, spinVel: 0, face: { mood: 'calm' } } };
+}
+export function shape(w, s) {
+  const p = w.planet, N = p.N; w.growth = s.growth; p.R = 26 + 66 * s.growth;
+  for (let i = 0; i < N; i++) { const wet = i / N < s.water; p.water[i] = wet ? 6 : 0; p.green[i] = wet ? 0 : s.green; p.heat[i] = !wet && i / N > 1 - s.fire * 0.3 ? 1 : 0; }
+  w.props = Array.from({ length: Math.round(s.green * 12) }, () => ({ sprite: 'tree_round' })); if (s.fire > 0.5) w.props.push({ sprite: 'volcano_glow' });
+  w.clouds = s.rain > 0 ? [{ rain: s.rain, size: 1 }, { rain: s.rain, size: 1 }] : [];
+  p.spin = -2.36 - Math.PI * (1 + s.water) + s.night * Math.PI;
+}
+window.fakeWorld = fakeWorld; window.shape = shape;
+const world = fakeWorld(), S = { growth: 0, water: 0, green: 0, rain: 0, fire: 0, night: 0 };
+/* ---- board ---- */
+const root = document.getElementById('b'), add = (h, items) => { const e = document.createElement('h2'), g = document.createElement('div'); e.textContent = h; g.className = 'g'; root.append(e, g); for (const [n, fn] of items) { const x = document.createElement('button'); x.textContent = n; x.onclick = () => { audio.unlock(); fn(); }; g.append(x); } return g; };
+const ev = (n, d) => () => bus.emit(n, d), rx = () => Math.random() * 400 - 200;
+add('Hand', [['Pull and flick', () => { let p = 0; const id = setInterval(() => { p += 0.03 + 0.02 * Math.sin(p * 20); bus.emit('pull', { power: Math.min(1, p) }); if (p > 1.15) { clearInterval(id); bus.emit('flick', { power: 1, x: 0 }); fly(); } }, 30); }], ...[0.2, 0.6, 1].map((p) => ['Release ' + p, ev('flick', { power: p, x: 0 })]), ['Orbit', () => fly()]]);
+add('Laps', [1, 2, 3, 4, 5, 6].map((n) => ['Lap ' + n, ev('lap', { n, x: 0 })]));
+add('Smoosh', [2, 3, 4].flatMap((t) => [1, 3, 5].map((c) => [`Tier ${t} chain ${c}`, ev('smoosh', { tier: t, chain: c, x: 0 })])));
+add('Landings', KINDS.flatMap((k) => [1, 3].map((t) => [`${k} ${t}`, ev('land', { kind: k, tier: t, laps: 0, power: 0.6, x: 0 })])));
+add('World', [['Splash small', ev('splash', { size: 0.4 })], ['Splash big', ev('splash', { size: 2.8 })], ...['steam', 'thunder', 'eruption', 'sprout', 'moon', 'stage', 'fullGrown', 'wish', 'wishGranted', 'tuck', 'newPlanet', 'poke', 'giggle'].map((n) => [n, ev(n, {})]), ['compound', ev('compound', { first: true })]]);
+add('Throws', [...[1, 3, 6].map((n) => ['Hoop streak ' + n, ev('hoop', { x: 0, streak: n })]), ['Gold hoop', ev('hoop', { x: 0, streak: 2, gold: true })], ['Streak ends', ev('streakEnd', { n: 4 })], ['Spot', ev('spot', { x: 0, kind: 'seed' })], ['Moth flies', () => { world.pest = { x: 60, state: 'flutter' }; }], ['Moth nibbles', () => { world.pest = { x: 60, state: 'nibble' }; }], ['Bop', () => { world.pest = null; bus.emit('bop', { x: 60 }); }], ['Goal', ev('goal', {})], ['Chat', ev('chat', { type: 'cat', with: 'owl', x: 0 })]]);
+add('Touches', ['tap', 'swap', 'open', 'close', 'type', 'tint', 'camera'].map((n) => [n, ev('ui', { name: n })]));
+add('Residents', RESIDENTS.map((n) => [n, ev('resident', { type: n, x: 0 })]));
+add('Voice', PHRASES.map((n) => [n, () => audio.engine?.play('voice', { say: n, grown: S.growth })]));
+add('Crowd', [['20 events in a second', () => crowd((d, f) => setTimeout(f, d * 1000), (n, d) => bus.emit(n, d))], ['Mute', () => audio.setMuted(true)], ['Unmute', () => audio.setMuted(false)]]);
+const amb = add('Planet', []); for (const n in S) { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = n; i.type = 'range'; i.min = 0; i.max = 1; i.step = 0.01; i.value = 0; i.oninput = () => { audio.unlock(); S[n] = +i.value; shape(world, S); }; l.append(i); amb.append(l); }
+function crowd(at, emit) { const E = ['smoosh', 'land', 'sprout', 'splash', 'lap', 'land', 'sprout', 'steam', 'smoosh', 'flick']; for (let i = 0; i < 20; i++) at(i / 20, () => emit(E[i % 10], { kind: KINDS[i % KINDS.length], tier: 1 + i % 4, n: 1 + i % 5, chain: 1 + i % 4, power: 0.8, size: 0.5, x: rx() })); }
+let rid = 0; function rock(tier = 1, ph = Math.random() * 6) { return { id: ++rid, tier, state: 'fly', x: 0, y: 0, vx: 0, vy: 0, charge: 0, ph, t: 0 }; }
+function orbit(r, dt) { r.t += dt; const R = 170 - r.t * 14, a = r.ph + r.t * 2.1, x = Math.cos(a) * R, y = Math.sin(a) * R; r.vx = (x - r.x) / dt; r.vy = (y - r.y) / dt; if (r.t <= dt * 1.5) r.vx = r.vy = 0; r.x = x; r.y = y; }
+function fly() { const r = rock(); world.rocks.push(r); setTimeout(() => world.rocks.splice(world.rocks.indexOf(r), 1), 6000); }
+shape(world, S); let lt = 0; requestAnimationFrame(function f(t) { const dt = Math.min(0.05, (t - lt) / 1000 || 0.016); lt = t; for (const r of world.rocks) orbit(r, dt); audio.update(world, dt); requestAnimationFrame(f); });
+
+/* ---- offline measurement ---- */
+const SR = 48000, seeded = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const biq = (x, b0, b1, b2, a1, a2) => { const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+const kw = (x) => biq(biq(x, 1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585), 1, -2, 1, -1.99004745483398, 0.99007225036621);
+const hpf = (x, f) => { const w = 2 * Math.PI * f / SR, a = Math.sin(w) / 1.414, c = Math.cos(w), n = 1 + a; return biq(x, (1 + c) / 2 / n, -(1 + c) / n, (1 + c) / 2 / n, -2 * c / n, (1 - a) / n); };
+const db = (v) => 20 * Math.log10(Math.max(v, 1e-7));
+function fast(chs) { const W = SR / 8, e = []; for (let i = 0; i + W <= chs[0].length; i += W >> 2) { let s = 0; for (const c of chs) for (let j = i; j < i + W; j++) s += c[j] * c[j]; e.push(s / W / 2); } return db(Math.sqrt(Math.max(...e))); }
+function centroid(x) { const N = 2048; let num = 0, den = 0; for (let o = 0; o + N <= x.length; o += N) { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+  for (let i = 0, j = 0; i < N; i++) { if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } let m = N >> 1; while (m >= 1 && j & m) { j ^= m; m >>= 1; } j |= m; }
+  for (let L = 2; L <= N; L <<= 1) for (let i = 0; i < N; i += L) for (let q = 0; q < L / 2; q++) { const a = -2 * Math.PI * q / L, c = Math.cos(a), s = Math.sin(a), u = i + q, v = u + L / 2, tr = re[v] * c - im[v] * s, ti = re[v] * s + im[v] * c; re[v] = re[u] - tr; im[v] = im[u] - ti; re[u] += tr; im[u] += ti; }
+  for (let i = 1; i < N / 2; i++) { const p = re[i] * re[i] + im[i] * im[i]; num += p * i * SR / N; den += p; } } return num / (den || 1); }
+export function measure(buf) {
+  const ch = [buf.getChannelData(0), buf.getChannelData(1)]; let pk = 0, s = 0, dc = 0, first = -1, lastI = 0, hf = 0; const n = ch[0].length;
+  for (const c of ch) for (let i = 0; i < n; i++) { const a = Math.abs(c[i]); if (a > pk) pk = a; s += a * a; dc += c[i]; if (a > 0.001) { if (first < 0 || i < first) first = i; if (i > lastI) lastI = i; } }
+  const k = ch.map(kw), full = fast(k), phone = fast(k.map((c) => hpf(hpf(c, 380), 380))); const span = Math.max(1, lastI - first); let ss = 0; for (const c of ch) for (let i = first; i < lastI; i++) ss += c[i] * c[i];
+  return { peak: +db(pk).toFixed(1), rms: +db(Math.sqrt(ss / span / 2)).toFixed(1), loud: +full.toFixed(1), phone: +phone.toFixed(1), centroid: Math.round(centroid(ch[0].map((v, i) => v + ch[1][i]))), dur: +(span / SR).toFixed(2), dc: +(dc / n / 2).toExponential(1) };
+}
+export async function render(sec, fn, seed = 1, live = true) { // fn(engine, at(t, cb)); the engine is updated through suspends, like the real loop
+  const c = new OfflineAudioContext(2, Math.ceil(sec * SR), SR), e = createEngine(c, { rnd: seeded(seed) }); e.mute.value = 1; const q = []; let w = null; const api = { set world(v) { w = v; } }; fn(e, (t, cb) => q.push([t, cb]), api);
+  q.sort((a, b) => a[0] - b[0]); const step = 1 / 30; if (live) for (let t = step; t < sec - 0.02; t += step) c.suspend(t).then(() => { while (q.length && q[0][0] <= c.currentTime + 0.001) q.shift()[1](); api.tick && api.tick(step); e.update(w); c.resume(); }); while (q.length && q[0][0] <= 0) q.shift()[1](); return c.startRendering();
+}
+const CASES = { ...Object.fromEntries(KINDS.flatMap((k) => [1, 3].map((t) => [`land ${k} ${t}`, ['land', { kind: k, tier: t, power: 0.6 }]]))), 'smoosh 2': ['smoosh', { tier: 2, chain: 1 }], 'smoosh 3 chain 3': ['smoosh', { tier: 3, chain: 3 }], 'smoosh 4 chain 5': ['smoosh', { tier: 4, chain: 5 }],
+  'thwip .3': ['thwip', { power: 0.3 }], 'thwip 1': ['thwip', { power: 1 }], 'lap 1': ['lap', { n: 1 }], 'lap 3': ['lap', { n: 3 }], 'lap 6': ['lap', { n: 6 }], 'splash .15': ['splash', { size: 0.15 }], 'splash 1': ['splash', { size: 1 }],
+  ...Object.fromEntries(['crumbs', 'steam', 'thunder', 'eruption', 'sprout', 'poke', 'tap', 'swap', 'open', 'close', 'tuck', 'unfold', 'compound', 'wish', 'wishGranted', 'moon', 'stage', 'fullGrown', 'streakEnd', 'spot', 'bop', 'goal', 'knead', 'camera', 'bird', 'whale', 'far'].map((n) => [n, [n, {}]])), 'knead big': ['knead', { big: true }], 'hoop 1': ['hoop', { streak: 1 }], 'hoop 6': ['hoop', { streak: 6 }], 'hoop gold': ['hoop', { streak: 2, gold: true }],
+  ...Object.fromEntries(RESIDENTS.map((n) => ['resident ' + n, ['resident', { type: n }]])), ...Object.fromEntries(PHRASES.map((n) => ['voice ' + n, ['voice', { say: n }]])) };
+window.renderCase = async (name, seed = 1) => { const [n, o] = CASES[name]; return render(n === 'fullGrown' ? 5.2 : 3.3, (e) => e.play(n, o), seed, false); };
+async function raw(name) { // the bare effect: is it really silent when its nodes stop?
+  const [n, o] = CASES[name]; if (!FX[n]) return 0; const c = new OfflineAudioContext(1, (n === 'fullGrown' ? 5 : 3.2) * SR, SR), tx = {}, r = seeded(9), k = { c, r, end: 0, tex: (x) => tx[x] || (tx[x] = buildTexture(c, x, r)) }; FX[n](k, 0.02, c.destination, o); const end = k.end; const d = (await c.startRendering()).getChannelData(0); let pk = 0, tail = 0, head = 0;
+  const E = Math.min(d.length, Math.floor(end * SR)); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = E - 144; i < E; i++) tail = Math.max(tail, Math.abs(d[i])); for (let i = 0; i < 0.0203 * SR; i++) head = Math.max(head, Math.abs(d[i])); return { tail: Math.round(db(tail / pk)), head: Math.round(db(head / pk)) };
+}
+window.check = async (names = Object.keys(CASES), seeds = [1, 2, 3]) => { const out = []; for (const n of names) { const m = []; for (const s of seeds) m.push(measure(await renderCase(n, s))); const a = { name: n }; for (const key in m[0]) a[key] = key === 'peak' ? Math.max(...m.map((x) => x.peak)) : +(m.reduce((s, x) => s + x[key], 0) / m.length).toPrecision(3); const spread = m.map((x) => x.loud); a.vary = +(Math.max(...spread) - Math.min(...spread)).toFixed(1); Object.assign(a, await raw(n)); out.push(a); } return out; };
+window.render = render; window.measure = measure; window.crowd = crowd; window.orbit = orbit; window.rock = rock; window.CASES = CASES;
+document.getElementById('run').onclick = async () => { const T = document.getElementById('t'), rows = await window.check(), K = Object.keys(rows[0]); T.innerHTML = `<tr>${K.map((k) => `<th>${k}</th>`).join('')}</tr>` + rows.map((r) => `<tr class="${r.peak > -1 || r.tail > -48 || r.head > -45 || Math.abs(r.dc) > 1e-3 ? 'bad' : ''}">${K.map((k) => `<td>${r[k]}</td>`).join('')}</tr>`).join(''); };
+window.ready = true;
+</script></html>

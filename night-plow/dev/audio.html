@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Plow sound bench</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Overpass; src: url(../fonts/overpass-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1080px; padding: 24px 20px 60px; background: #0d1230; color: #dfe7ff; font: 500 15px/1.35 Overpass, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 24px; }
+h1 { font-size: 24px; font-weight: 800; margin: 0 auto 0 0; }
+h2 { font-size: 16px; font-weight: 700; margin: 28px 0 12px; color: #b9cbff; }
+button { font: inherit; font-weight: 650; color: inherit; background: #26306a; border: 0; border-radius: 8px; min-height: 44px; padding: 8px 14px; cursor: pointer; }
+button:hover { background: #35418a; } button:active { background: #1c2453; }
+button:focus-visible, input:focus-visible { outline: 3px solid #ffb35c; outline-offset: 2px; }
+button[aria-pressed=true] { background: #ffb35c; color: #1c2136; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 6px 32px; }
+label { display: grid; grid-template-columns: 118px 1fr 40px; align-items: center; gap: 10px; min-height: 36px; }
+input { width: 100%; accent-color: #ffb35c; } output { text-align: right; font-variant-numeric: tabular-nums; }
+canvas { width: 220px; height: 44px; border-radius: 8px; background: #161c45; }
+</style>
+<header><h1>Sound bench</h1><canvas id="meter" width="440" height="88" aria-label="Output level"></canvas>
+<button id="on">Sound on</button><button id="mute" aria-pressed="false">Mute</button></header>
+<h2>Scenes</h2><div class="grid" id="scenes"></div>
+<h2>Driving</h2><div class="rows" id="state"></div>
+<h2>Surface</h2><div class="grid" id="surface"></div>
+<h2>One-shots</h2><div class="rows" id="opts"></div><div class="grid" id="shots" style="margin-top:10px"></div>
+<script type="module">
+import { createAudio, SHOTS } from '../src/audio.js';
+const A = window.A = createAudio(), $ = id => document.getElementById(id);
+const S = { speed: 0, throttle: 0, load: 0, snowFlow: 0, scrape: 0, flow: 0, wind: 0.25, dawn: 0, windowsAwake: 0, surface: 1, reversing: false };
+const O = { x: 0, gain: 1, power: 0.75 }, rows = {};
+const el = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
+const slider = (box, obj, key, min = 0) => {
+  const l = el('label', box, {}); el('span', l, { textContent: key });
+  const i = el('input', l, { type: 'range', min, max: 1, step: 0.01 }), o = el('output', l, {});
+  const show = () => { i.value = obj[key]; o.textContent = obj[key].toFixed(2); };
+  i.oninput = () => { drive = null; press(); obj[key] = +i.value; show(); }; rows[key] = show; show();
+};
+const toggles = [];
+const toggle = (box, text, is, act) => { const b = el('button', box, { textContent: text, onclick() { A.unlock(); act(); press(); } }); toggles.push(() => b.setAttribute('aria-pressed', is())); };
+const press = () => toggles.forEach(f => f());
+let drive = null, clock = 0;
+
+for (const k of ['speed', 'throttle', 'load', 'snowFlow', 'scrape', 'flow', 'wind', 'dawn', 'windowsAwake']) slider($('state'), S, k);
+['Grass', 'Asphalt', 'Cobble', 'Ice', 'Wood'].forEach((n, i) => toggle($('surface'), n, () => S.surface === i, () => { S.surface = i; }));
+toggle($('surface'), 'Reversing', () => S.reversing, () => { S.reversing = !S.reversing; });
+slider($('opts'), O, 'x', -1); slider($('opts'), O, 'gain'); slider($('opts'), O, 'power');
+for (const n of SHOTS) el('button', $('shots'), { textContent: n, onclick() { A.unlock(); A.play(n, { ...O }); } });
+
+const still = { speed: 0, throttle: 0, load: 0, snowFlow: 0, scrape: 0, flow: 0, reversing: false };
+const scenes = {
+  'Parked': still, 'Bare road': { ...still, speed: 0.7, throttle: 0.7, scrape: 0.9 },
+  'Fresh snow': { ...still, speed: 0.7, throttle: 0.8, scrape: 0.6, snowFlow: 0.5, load: 0.35 },
+  'Full blade': { ...still, speed: 0.55, throttle: 1, scrape: 0.7, snowFlow: 1, load: 1, flow: 0.8 },
+  'Town awake': { ...still, windowsAwake: 1, dawn: 0 }, 'Dawn': { ...still, windowsAwake: 1, dawn: 1 },
+};
+for (const [n, v] of Object.entries(scenes)) toggle($('scenes'), n, () => drive === n, () => { drive = n; Object.assign(S, v); for (const k in rows) rows[k](); });
+toggle($('scenes'), 'Drive for me', () => drive === 'auto', () => { drive = 'auto'; clock = 0; });
+const cues = [[0, 'engineStart'], [5, 'heave'], [5.8, 'land'], [8, 'wakeClick'], [8.3, 'wakeShiver'], [8.9, 'roofSlide'], [9.5, 'melt'], [12, 'itemFound'], [15, 'heave'], [15.7, 'land'], [15.95, 'land'], [18, 'bump']];
+$('on').onclick = () => A.unlock();
+$('mute').onclick = () => { A.muted = !A.muted; $('mute').setAttribute('aria-pressed', A.muted); };
+
+const c = $('meter').getContext('2d'); let an = null, data = null, hold = 0, then = performance.now();
+(function frame(now = performance.now()) {
+  const dt = Math.min(0.05, Math.max(0, (now - then) / 1000)); then = now;
+  if (drive === 'auto') {
+    const p = clock; clock = (clock + dt) % 22; const t = clock, go = t > 2 && t < 19;
+    Object.assign(S, { speed: go ? 0.7 + 0.2 * Math.sin(t) : 0, throttle: go ? 0.9 : 0, scrape: go ? 0.8 : 0, load: go ? Math.min(1, (t - 2) / 3) * (0.65 + 0.35 * Math.sin(t * 0.8)) : 0, snowFlow: go ? 0.6 + 0.4 * Math.sin(t * 1.7) : 0, surface: t > 11 && t < 14 ? 2 : 1, flow: go ? t / 19 : 0, reversing: t > 19.5 });
+    for (const [at, n] of cues) if (at >= p && at < t) A.play(n, { x: Math.sin(at * 3) * 0.6, power: 0.9 });
+    for (const k in rows) rows[k]();
+  }
+  A.update(dt, S);
+  if (A.tap && !an) { an = A.tap.context.createAnalyser(); an.fftSize = 2048; data = new Float32Array(2048); A.tap.connect(an); }
+  c.clearRect(0, 0, 440, 88);
+  if (an) {
+    an.getFloatTimeDomainData(data); let pk = 0, sq = 0; for (const v of data) { pk = Math.max(pk, Math.abs(v)); sq += v * v; }
+    hold = Math.max(pk, hold * 0.97); const w = v => Math.max(0, 1 + 20 * Math.log10(v + 1e-6) / 60) * 420;
+    c.fillStyle = '#ffb35c'; c.fillRect(10, 20, w(Math.sqrt(sq / 2048)), 48); c.fillStyle = hold > 0.95 ? '#ff5a3c' : '#dfe7ff'; c.fillRect(10 + w(hold), 14, 4, 60);
+  }
+  requestAnimationFrame(frame);
+})();
+press();
+</script>
+</html>

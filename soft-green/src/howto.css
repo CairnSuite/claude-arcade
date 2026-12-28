@@ -1,0 +1,62 @@
+/* how to play: a linen picture book. Everything here is prefixed ht- and lives inside the UI's sheet. */
+.ht { --ht-dish: #e4dec8; padding: calc(var(--st, 0px) + 10px) calc(var(--sr, 0px) + 10px) calc(var(--sb, 0px) + 10px) calc(var(--sl, 0px) + 10px); }
+.ht.ht-alone { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: auto; font-size: 0; contain: none; }
+.ht .scrim { opacity: .46; }
+.ht-book { position: relative; width: min(520px, 100%); height: min(690px, 100%); padding: 0; display: flex; flex-direction: column; color: var(--ink, #33463a); border-radius: 26px;
+  background-color: var(--linen, #ebe3cf);
+  background-image: repeating-linear-gradient(0deg, rgba(90, 80, 60, .045) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(90, 80, 60, .04) 0 1px, transparent 1px 3px);
+  box-shadow: 0 2.5px 0 var(--linen-side, #bbb8a4), 0 10px 26px rgba(22, 24, 38, .34); }
+.ht-book::before { content: ''; position: absolute; inset: 7px; border-radius: 20px; border: 2px dashed var(--accent-deep, #c0704a); opacity: .75; pointer-events: none; }
+.ht-book > * { position: relative; }
+.ht-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 4px 28px; min-height: 66px; }
+.ht-name { color: var(--accent-deep, #c0704a); }
+.ht-pages { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; outline: none; touch-action: pan-x; }
+.ht-pages::-webkit-scrollbar { display: none; }
+.ht-page { flex: 0 0 100%; width: 100%; min-width: 0; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; gap: 14px; padding: 6px 22px 4px; }
+.ht-pic { flex: 1; min-height: 0; min-width: 0; position: relative; border-radius: 18px; overflow: hidden; background: var(--ht-dish); box-shadow: 0 2px 0 rgba(60, 60, 40, .22), 0 5px 10px rgba(22, 24, 38, .2); }
+.ht-pic canvas { display: block; position: absolute; left: 0; top: 0; }
+.ht-text { flex: none; display: flex; flex-direction: column; gap: 11px; padding: 0 6px; min-height: 104px; }
+.ht-page.tall .ht-text { min-height: 66px; }
+.ht-title { margin: 0; font-size: 0; color: var(--ink, #33463a); }
+.ht-words { color: var(--ink, #33463a); }
+.ht .lt { display: block; overflow: visible; max-width: none; }
+.ht-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 20px 20px; }
+.ht-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; color: var(--ink-soft, #6b7768); }
+.ht-stitches { display: flex; gap: 5px; align-items: center; }
+.ht-stitches i { display: block; width: 7px; height: 3px; border-radius: 2px; background: var(--ink-faint, #a9ae9c); transition: width .3s, background-color .3s; }
+.ht-stitches i.on { width: 18px; height: 5px; border-radius: 3px; background: var(--accent-deep, #c0704a); }
+.ht-btn { appearance: none; -webkit-appearance: none; border: 0; margin: 0; padding: 0; font: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none;
+  flex: none; position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--ink, #33463a); background: var(--paper, #f1ecdc);
+  box-shadow: 0 3px 0 var(--paper-side, #c4c5b5), 0 6px 8px rgba(22, 24, 38, .26); transition: transform .35s var(--spring, ease), box-shadow .2s, opacity .2s; }
+.ht-btn::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 1.6px dashed var(--accent-deep, #c0704a); opacity: .7; pointer-events: none; }
+.ht-btn svg { display: block; width: 26px; height: 26px; overflow: visible; }
+.ht-btn svg path { fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
+.ht-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--paper-side, #c4c5b5), 0 2px 3px rgba(22, 24, 38, .26); transition-duration: .06s; }
+.ht-btn:disabled { opacity: .32; cursor: default; box-shadow: 0 1px 0 var(--paper-side, #c4c5b5); }
+.ht-btn:focus-visible { outline: 3px solid var(--ink, #33463a); outline-offset: 3px; }
+.ht-btn:focus:not(:focus-visible) { outline: none; }
+html:not(.keys) .ht-btn:focus-visible { outline: none; }   /* rings only once a key has been used, as in ui.css */
+.ht-next { background: var(--accent, #d98a63); color: var(--on-accent, #2c2a26); box-shadow: 0 3px 0 var(--accent-side, #93674f), 0 6px 8px rgba(22, 24, 38, .26); }
+.ht-next::after { border-color: var(--on-accent, #2c2a26); opacity: .55; }
+.ht-close { width: 48px; height: 48px; }
+@media (hover: hover) { .ht-btn:not(:disabled):hover { transform: translateY(-2px); } }
+
+/* short and wide: picture on the left, words on the right, the close button tucked into the corner */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ht-book { width: min(860px, 100%); height: 100%; }
+  .ht-head { position: absolute; top: 12px; right: 12px; padding: 0; min-height: 0; z-index: 2; } .ht-name { display: none; }
+  .ht-page { flex-direction: row; gap: 18px; padding: 20px 70px 2px 22px; align-items: stretch; }
+  .ht-pic { flex: 1.25; } .ht-text, .ht-page.tall .ht-text { flex: 1; min-width: 0; min-height: 0; justify-content: center; padding: 0; }
+  .ht-page.tall .ht-pic { flex: 2.1; }
+  .ht-foot { padding: 6px 20px 16px; } .ht-btn { width: 48px; height: 48px; } .ht-mid { flex-direction: row; justify-content: center; gap: 16px; }
+}
+/* roomy screens: a wider book, picture beside the words */
+@media (min-width: 900px) and (min-height: 700px) {
+  .ht-book { width: min(980px, 100%); height: min(680px, 100%); }
+  .ht-head { padding: 22px 24px 6px 36px; }
+  .ht-page { flex-direction: row; gap: 30px; padding: 8px 34px 8px; }
+  .ht-pic { flex: 1.5; } .ht-text, .ht-page.tall .ht-text { flex: 1; min-width: 0; justify-content: center; gap: 18px; padding: 0; }
+  .ht-page.tall .ht-pic { flex: 2.1; }
+  .ht-foot { padding: 10px 28px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .ht-btn, .ht-stitches i { transition: none; } }

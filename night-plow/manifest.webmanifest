@@ -1,0 +1,2 @@
+{"name":"Night Plow","short_name":"Night Plow","start_url":"./","scope":"./","display":"fullscreen","orientation":"any","background_color":"#0d1230","theme_color":"#0d1230",
+"icons":[{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"},{"src":"icons/icon-180.png","sizes":"180x180","type":"image/png"}]}

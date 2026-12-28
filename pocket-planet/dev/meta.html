@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Quilt and post harness</title>
+<link rel="stylesheet" href="/src/ui/ui.css"><link rel="stylesheet" href="/src/ui/quilt.css"><link rel="icon" href="/icons/icon-192.png">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#16242f}.qp-chip{position:absolute!important;right:86px;bottom:20px}</style><div id="ui" class="pp-ui"></div>
+<script type="module">
+// ?n=40 patches, ?day=2027-10-25, ?met=30. window.T drives it.
+import { createMeta } from '/src/meta/meta.js'; import { LETTERS, FRIEND_TYPES } from '/src/meta/letters.js'; import { createQuilt, createPost } from '/src/ui/quilt.js'; import { drawIcon } from '/src/art/atlas.js'; import { setArt } from '/src/ui/parts.js';
+import { SKIES } from '/src/config.js';
+const q = new URLSearchParams(location.search), n = +(q.get('n') ?? 40), root = document.getElementById('ui'); let now = new Date((q.get('day') || '2027-05-25') + 'T09:00').getTime(), disk = null, saved = [];
+const meta = createMeta({ load: () => disk, save: (s) => { disk = JSON.parse(JSON.stringify(s)); }, now: () => now, met: () => FRIEND_TYPES.slice(0, +(q.get('met') || 30)) });
+const names = ['Pippin', 'Wobkin the Round', 'Figpoon of the Left Pocket', 'Mo Dumpling', 'Snowick', 'Bimble Major', 'Tuplet', 'Sock', 'Little Marrow', 'Hum'], t1 = now; let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < n; i++) { now = t1 - (n - i) * 864e5 * .8; const sky = Math.floor(i * .8 + r() * 2) % 6, G = SKIES[sky].guests; meta.addPatch(meta.patchFor({ name: names[(r() * 10) | 0], sky, tint: (r() * 6) | 0, seed: i, wonder: i, residents: G.filter(() => r() < .5), moons: r() < .15 ? 1 : 0, twist: r() < .25 ? 'two_moons' : null, goals: [['hoops', 5, r() < .7], ['guests', 5, r() < .6], ['moon', 1, r() < .3]] })); } now = t1;
+if (q.has('art')) setArt(drawIcon); const shell = { buzz() {}, savePicture: async (a, d) => { saved.push([a, d.length]); return true; } };
+const quilt = createQuilt({ meta, shell, atlasIcon: drawIcon }), post = createPost({ meta, shell, atlasIcon: drawIcon, onGift: (g) => saved.push(['gift', g]) }); root.append(post.chip, quilt.el, post.el);
+window.T = { meta, quilt, post, saved, LETTERS, day: (d = 1) => { now += d * 864e5; post.refresh(); }, show: (e) => { document.body.append(e); e.style.cssText = 'position:fixed;inset:0;z-index:99;width:auto;height:100%;margin:auto'; } };
+</script></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night Plow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="You are the only one awake. Plow the town out before the sun comes up.">
+<meta name="theme-color" content="#0d1230">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Night Plow">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Night Plow">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffb52e' stroke='%23171a3a' stroke-width='2' stroke-linejoin='round' d='M16 2 30 16 16 30 2 16z'/%3E%3Cpath fill='%23171a3a' d='M23 18v-7h-4l-2.5 3H12v5h11zM9 11c-2 3-2 6 0 9h1v-9z'/%3E%3Ccircle cx='14.5' cy='20' r='1.9' fill='%23171a3a'/%3E%3Ccircle cx='20' cy='20' r='1.9' fill='%23171a3a'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="src/guide.css">
+<link rel="stylesheet" href="src/album.css">
+<link rel="stylesheet" href="src/options.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game" aria-label="Night Plow"></canvas>
+<div id="ui"><div class="boot"><div class="blade">Night Plow</div><div class="dots" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div>
+<script>
+// Until the game is up: if a file fails to arrive or the browser is too old, say so and offer another go.
+(function () {
+  function closed(e) {
+    var b = document.querySelector('.boot'); if (!b || b.classList.contains('out') || (e && e.target && e.target.tagName === 'LINK')) return;
+    b.innerHTML = '<div class="plate white closed"><b>Road closed</b><span>The game did not load</span></div><button type="button" class="plate go wide">' + (window.ReactNativeWebView ? 'Exit' : 'Reload') + '</button>';
+    b.lastChild.onclick = function () { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage('{"type":"exit"}'); else location.reload(); };
+  }
+  addEventListener('error', closed, true); addEventListener('unhandledrejection', closed);
+})();
+</script>
+<noscript>Night Plow needs JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

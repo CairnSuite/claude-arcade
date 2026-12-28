@@ -1,0 +1,27 @@
+.options{display:grid;align-content:center;justify-items:center;padding:calc(84px + var(--t)) calc(16px + var(--r)) calc(20px + var(--b)) calc(16px + var(--l));background:rgba(9,13,40,.84);pointer-events:auto}
+.switches{display:grid;gap:12px;width:min(100%,400px)}
+#ui .switch{display:grid;grid-template-columns:26px minmax(0,1fr) 56px 34px;justify-content:stretch;text-align:left;min-height:62px;font-size:18px;gap:12px;padding-inline:18px 16px}
+.switch .state{font-weight:900;font-size:15px;text-align:right}
+.throw{position:relative;width:56px;height:30px;border-radius:15px;background:#8b93ad;margin-top:-3px;transition:background-color .16s}
+.throw i{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#f4f5f7;transition:transform .16s}
+.switch.on .throw{background:var(--green)}.switch.on .throw i{transform:translateX(26px)}
+@media(max-height:480px){.options{align-content:start;padding-top:calc(74px + var(--t))}.switches{grid-template-columns:1fr 1fr;width:min(100%,720px)}#ui .switch{min-height:54px;font-size:16px}}
+/* left-handed: the throwing button and the found things trade places */
+#ui[data-left] .heave{right:auto;left:calc(20px + var(--l))}
+#ui[data-left] .finds{left:auto;right:calc(20px + var(--r))}
+#ui[data-left] .hint.tap{right:auto;left:calc(28px + var(--l))}
+#ui[data-left] .spacehint{right:auto;left:calc(128px + var(--l))}
+/* calm: things arrive without swinging, bouncing or sweeping */
+#ui[data-calm] *{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+#ui[data-calm] .dots{animation:none!important}
+/* title corner, pause pair, paint cans */
+.help{position:absolute;left:calc(14px + var(--l));top:calc(14px + var(--t));display:flex;gap:8px}
+#ui .help .plate{min-height:46px;font-size:14px;padding-inline:14px;gap:7px}#ui .help .icon{width:46px;padding-inline:0}.help .i{width:20px;height:20px}
+.title .rail{gap:7px}#ui .title .rail .plate{padding-inline:12px;gap:6px;font-size:14.5px}
+@media(max-width:374px){#ui .title .rail .plate{padding-inline:9px;font-size:13.5px}#ui .title .rail .i{display:none}}
+@media(min-width:700px){#ui .title .rail .plate{padding-inline:24px;font-size:18px}}
+.pair{display:flex;gap:10px;width:270px}#ui .pair .plate{flex:1;min-width:0;padding-inline:6px;font-size:14.5px;gap:6px}
+.paints{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:330px}
+#ui .can{width:34px;height:34px;border-radius:50%;border:3px solid #0a0f2b}#ui .can[aria-checked=true]{border-color:var(--cream);transform:scale(1.12)}
+@media(max-height:480px){#ui .title .rail .plate.plate{padding-inline:12px;font-size:14px}}
+@media(max-height:480px) and (max-width:740px){#ui .title .rail .plate.plate{padding-inline:10px;font-size:13.5px}#ui .title .rail .plate .i{display:none}}

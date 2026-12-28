@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>UI harness</title>
+<link rel="stylesheet" href="/src/ui/ui.css"><link rel="icon" href="/icons/icon-192.png">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#16242f}#gl{position:fixed;inset:0;width:100%;height:100%}</style>
+<script>if (/[?&]native/.test(location.search)) window.ReactNativeWebView = { postMessage: (m) => (window.POSTED ||= []).push(m.slice(0, 120)) };</script><canvas id="gl"></canvas><div id="ui"></div>
+<script type="module">
+// ?native fakes the app shell. UI over a painted stand-in for the renderer. ?sky=4 &title=1 &g=.4 ; window.T has shortcuts for scripts.
+import { createUI } from '/src/ui/ui.js'; import { bus } from '/src/bus.js'; import { feltTile } from '/src/ui/craft.js'; import { drawMini } from '/src/ui/mini.js';
+const q = new URLSearchParams(location.search); const sky = +(q.get('sky') || 0), cols = ['#1a2b38', '#472a3c', '#233f35', '#6b3427', '#9db1bb', '#141a2b'];
+if (!q.has('keep')) localStorage.removeItem('pocketplanet.v1.ui'); if (q.has('nodemo')) localStorage.setItem('pocketplanet.v1.ui', '{"demo":1,"swap":1}');
+const fake = (s, sky = 0, R = 90) => { const N = 512, ground = [], water = [], green = [], snow = []; let sea = R * (.96 + (s % 3) * .02); for (let i = 0; i < N; i++) { const a = i / N * 6.283; const g = R * (1 + .06 * Math.sin(a * 2 + s) + .035 * Math.sin(a * 5 + s * 2) + .015 * Math.sin(a * 11 + s)); ground.push(g); const w = Math.max(0, sea - g); water.push(w); green.push(w > 0 ? 0 : Math.max(0, Math.sin(a * 3 + s) + .4)); snow.push(g > R * 1.075 ? 1 : 0); }
+  return { sky, wonder: 1000 + s * 731, planet: { N, R, ground, water, green, snow, spin: s, pigment: { clay: .4, ice: .2, ember: .15, seed: .25 } } }; };
+const names = ['Pippin', 'Wobkin the Round', 'Figpoon of the Left Pocket', 'Mo Dumpling', 'Snowick', 'Bimble Major', 'Tuplet'];
+const planets = names.map((name, i) => ({ name, ...fake(i + 1, i % 6) })), base = fake(2, sky, 26 + 66 * +(q.get('g') || .3));
+const world = { t: 0, phase: 'play', wonder: +(q.get('w') || 1240), growth: +(q.get('g') || .3), stage: 0, flicks: q.has('nodemo') ? 9 : 0, planet: base.planet, hand: { x: 0, y: 300, next: 'ice', kind: 'clay' }, wish: null, sky, streak: 0, goals: [{ id: 'hoops', label: 'Thread 5 hoops', need: 5, have: 3, done: false }, { id: 'chain', label: 'A 6 chain', need: 6, have: 6, done: true }, { id: 'moon', label: 'Hang a moon', need: 1, have: 0, done: false }], rocks: [] };
+const cv = document.getElementById('gl'), c = cv.getContext('2d'), out = {}; let W, H, S;
+const paint = () => { const d = Math.min(2, devicePixelRatio); W = innerWidth; H = innerHeight; S = Math.min(W / 390, H / 700) * 1.35; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); const p = c.createPattern(feltTile(cols[sky]), 'repeat'); c.fillStyle = p; c.fillRect(0, 0, W, H);
+  world.hand.y = (H - 78 - H * .47) / S; drawMini(c, base, W / 2, H * .47, world.planet.R * 2 * S, { asleep: false }); c.fillStyle = '#b5573d'; c.beginPath(); c.roundRect(W / 2 - 88, H - 58, 176, 90, 24); c.fill(); c.fillStyle = '#dc9466'; c.beginPath(); c.arc(W / 2, H - 78, 17, 0, 7); c.fill(); c.fillStyle = '#bfe3e4'; c.beginPath(); c.arc(W / 2 + 56, H - 62, 12, 0, 7); c.fill(); };
+addEventListener('resize', paint); paint();
+const log = [], actions = Object.fromEntries(['start', 'swap', 'mute', 'tuck', 'newPlanet', 'visit', 'resume', 'resetAll', 'setTint', 'setName', 'leave'].map((n) => [n, (...a) => { log.push([n, ...a]); if (n === 'visit') world.phase = 'visit'; if (n === 'resume') world.phase = 'play'; }]));
+actions.postcard = () => { const e = document.createElement('canvas'); e.width = 1080; e.height = 1350; const x = e.getContext('2d'); x.scale(2.4, 2.4); x.fillStyle = x.createPattern(feltTile(cols[sky]), 'repeat'); x.fillRect(0, 0, 450, 563); drawMini(x, base, 225, 235, 270); return e; };
+let meta; if (q.has('meta')) { // ?meta=12 patches sewn already, with a letter waiting
+  const { createMeta } = await import('/src/meta/meta.js'), { FRIEND_TYPES } = await import('/src/meta/letters.js'); let disk = null, now = new Date('2027-05-25T09:00').getTime(); const n = +q.get('meta') || 0, t1 = now; meta = createMeta({ load: () => disk, save: (s) => { disk = JSON.parse(JSON.stringify(s)); }, now: () => now, met: () => FRIEND_TYPES.slice(0, 12) });
+  for (let i = 0; i < n; i++) { now = t1 - (n - i) * 7e7; meta.addPatch(meta.patchFor({ name: names[i % 7], sky: i % 6, tint: i % 6, seed: i, wonder: i, residents: ['sheep', 'fish'].slice(0, i % 3), moons: i % 5 === 0 ? 1 : 0, twist: null, goals: [['hoops', 5, i % 2 > 0]] })); } now = t1; for (const c of [0, 1, 3]) meta.seeCoat('sheep', c); }
+const seen = { residents: ['sheep', 'fish', 'crab', 'bird', 'whale', 'capybara', 'fox', 'ufo', 'gnome'], compounds: ['cloud', 'reef'] };
+const ui = createUI({ root: document.getElementById('ui'), actions, meta, isBack: () => q.has('meta'), project: (x, y) => { out.x = W / 2 + x * S; out.y = H * .47 + y * S; return out; } });
+window.T = { photo: actions.postcard, ui, bus, world, log, meta, planets, seen, sum: (n = 7) => ({ name: 'Pippin the Snug', wonder: 4820, bestLaps: 5, residents: ['sheep', 'fish', 'crab', 'bird', 'whale', 'capybara', 'fox', 'ufo', 'gnome', 'turtle', 'boat', 'dragon', 'rabbit', 'penguin', 'giraffe', 'fireflies', 'lighthouse', 'balloon'].slice(0, n) }) };
+if (q.has('title')) ui.showTitle(); else document.querySelector('.pp-hud').classList.remove('off');
+let last = performance.now(); (function f(t) { ui.update(world, Math.min(.05, (t - last) / 1000)); last = t; requestAnimationFrame(f); })(last);
+</script></html>

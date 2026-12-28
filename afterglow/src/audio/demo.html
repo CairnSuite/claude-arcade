@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Afterglow sound desk</title><link rel="icon" href="data:,">
+<style>
+body{margin:0;background:#11171a;color:#d9d3c7;font:15px/1.4 ui-rounded,system-ui,sans-serif;padding:24px max(16px,env(safe-area-inset-left));max-width:960px;margin:auto}
+h1{font-size:20px;font-weight:600;margin:0 0 20px}h2{font-size:14px;font-weight:600;margin:26px 0 10px;color:#a89f8f}
+#shots,#scenes,#sys{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+button{font:inherit;color:inherit;background:#1f292d;border:0;border-radius:10px;padding:12px 8px;touch-action:manipulation;cursor:pointer}button:active{background:#c98a3c;color:#141210}button.on{background:#7c5a2c}
+#in,#arg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 24px}label{display:grid;grid-template-columns:84px 1fr 40px;gap:10px;align-items:center;min-height:36px}input{accent-color:#c98a3c;width:100%}output{font-variant-numeric:tabular-nums;color:#a89f8f}
+</style><h1>Afterglow sound desk</h1>
+<div id="sys"><button id="mute">Mute</button><button id="susp">Suspend</button></div>
+<h2>Scenes</h2><div id="scenes"></div><h2>World and car</h2><div id="in"></div><h2>Sounds</h2><div id="arg"></div><p></p><div id="shots"></div>
+<script type="module">
+import { Audio } from '../audio.js';
+const A = window.A = new Audio({ debug: location.hash === '#debug' }), $ = q => document.querySelector(q), S = {}, arg = { power: .6, n: 0, pan: 0 }, outs = {};
+const slider = (box, o, k, v, lo = 0, hi = 1, st = .01, cb) => { const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('output'); i.type = 'range'; i.min = lo; i.max = hi; i.step = st; i.value = o[k] = v; t.value = v; l.append(k, i, t); i.oninput = () => { o[k] = +i.value; t.value = i.value; cb?.(+i.value); }; outs[k] = x => { i.value = x; i.oninput(); }; box.append(l); };
+for (const k of ['rain', 'snow', 'wind', 'glow', 'speed', 'throttle', 'slip', 'heat', 'onWater', 'onFlowers', 'slowmo', 'engine', 'x']) slider($('#in'), S, k, { rain: .6, engine: 1, wind: .2 }[k] ?? 0, k === 'x' ? -1 : 0);
+slider($('#in'), {}, 'duck', 0, 0, 1, .01, v => A.duck(v));
+slider($('#arg'), arg, 'power', .6); slider($('#arg'), arg, 'n', 0, 0, 40, 1); slider($('#arg'), arg, 'pan', 0, -1);
+const zero = { snow: 0, rain: 0, wind: .2, glow: 0, speed: 0, throttle: 0, slip: 0, heat: 0, onWater: 0, onFlowers: 0, slowmo: 0, engine: 1, x: 0 };
+const scenes = { 'Parked, rain': { rain: .7 }, Drizzle: { rain: .2 }, Downpour: { rain: 1, wind: .6 }, Cruise: { rain: .6, speed: .6, throttle: .6 }, Drift: { rain: .6, speed: .75, throttle: .9, slip: .7, heat: .4 }, 'Hot drift': { rain: .6, speed: .9, throttle: 1, slip: 1, heat: 1 }, Puddle: { rain: .6, speed: .7, throttle: .6, onWater: 1 }, Garden: { rain: .3, speed: .5, throttle: .5, onFlowers: 1, glow: .8 }, 'First snow': { snow: .8, wind: .3, speed: .45, throttle: .5, slip: .3 }, 'Slow motion': { rain: .8, speed: .5, slowmo: 1, glow: .6 }, Title: { rain: .5, glow: .3, engine: 0 } };
+const btn = (box, name, fn) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { A.unlock(); fn(b); }; box.append(b); };
+for (const [n, s] of Object.entries(scenes)) btn($('#scenes'), n, () => { for (const [k, v] of Object.entries({ ...zero, ...s })) outs[k](v); });
+for (const n of Audio.SOUNDS) btn($('#shots'), n, () => A.play(n, arg));
+$('#mute').onclick = e => { A.unlock(); A.setMuted(!A.muted); e.target.className = A.muted ? 'on' : ''; };
+let sus = false; $('#susp').onclick = e => { A.unlock(); (sus = !sus) ? A.suspend() : A.resume(); e.target.className = sus ? 'on' : ''; };
+let l = performance.now(); (function f(n) { A.update(S, (n - l) / 1000 || 0); l = n; requestAnimationFrame(f); })(l);
+</script></html>

@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><title>Pocket Planet art sheet</title>
+<style>body{margin:0;background:#111;color:#f6e7cb;font:11px ui-rounded,system-ui}#info{padding:4px 8px}canvas{display:block}</style>
+<div id=info></div><canvas id=c></canvas>
+<script type=module>
+// ?q=sheep,fish | critters | friends | props | icons | atlas   &s=pixels per unit (6)   &bg=wool|moss|night|all   &all=1 every frame   &true=1 real game size
+import { buildAtlas, drawIcon, renderSprite, SPRITES } from '../src/art/atlas.js';
+import { PROPS } from '../src/art/props.js'; import { CRITTERS } from '../src/art/critters.js'; import { FRIENDS } from '../src/art/friends.js'; import { ICONS } from '../src/art/icons.js';
+const q = new URLSearchParams(location.search), s = +(q.get('s') || 6), all = q.get('all') !== '0', W = +(q.get('w') || innerWidth), dpr = devicePixelRatio;
+const sets = { critters: Object.keys(CRITTERS), friends: Object.keys(FRIENDS), props: Object.keys(PROPS), icons: Object.keys(ICONS), every: Object.keys(SPRITES) };
+const names = sets[q.get('q') || 'every'] || (q.get('q') || '').split(','), c = document.getElementById('c'), x = c.getContext('2d');
+const t0 = performance.now(), info = document.getElementById('info');
+const bgs = { wool: '#1a2b38', moss: '#7fa65a', night: '#1a2b38' }, want = (q.get('bg') || 'wool') === 'all' ? ['wool', 'moss', 'night'] : [q.get('bg') || 'wool'];
+if (q.get('q') === 'coats') { // 30 friends by 5 coats, ?f=frame
+  const { COATS, HEAD } = await import('../src/art/coats.js'), F = Object.keys(HEAD).filter((n) => n !== 'fireflies'), z = s * 11, cols = 3; c.width = W * dpr; c.height = Math.ceil(F.length / cols) * (z + 6) * dpr; c.style.width = W + 'px'; x.scale(dpr, dpr); x.fillStyle = bgs[q.get('bg') || 'wool']; x.fillRect(0, 0, 1e4, 1e4);
+  F.forEach((n, i) => COATS.forEach((_, k) => drawIcon(x, n, (i % cols) * (z * 5 + 22) + (k + 0.5) * z + 6, Math.floor(i / cols) * (z + 6) + z / 2 + 3, z - 6, { frame: +(q.get('f') || 0), coat: k }))); info.textContent = `${F.length} friends`; }
+else if (q.get('q') === 'atlas') { const a = buildAtlas(s); info.textContent = `${a.canvas.width}x${a.canvas.height} in ${(performance.now() - t0) | 0} ms`; c.width = a.canvas.width; c.height = a.canvas.height; c.style.width = c.width / dpr + 'px'; x.fillStyle = '#1a2b38'; x.fillRect(0, 0, 1e4, 1e4); x.drawImage(a.canvas, 0, 0); }
+else {
+  const cells = []; for (const n of names) for (let f = 0; f < (all ? SPRITES[n].n : 1); f++) { const g = renderSprite(n, f, s * dpr), b = g.bounds(); const k = document.createElement('canvas'); k.width = b.w; k.height = b.h; g.blit(k.getContext('2d'), 0, 0, b.x, b.y, b.w, b.h);
+    const clip = b.x < 1 || b.y < 1 || b.x + b.w > g.w - 1 || b.y + b.h > g.h - 1; if (clip) console.warn('clipped', n, f); cells.push({ k, n, f, clip }); }
+  let X = 6, Y = 6, H = 0; const gap = 10, lab = s < 4 ? 0 : 12; for (const e of cells) { const w = e.k.width / dpr, h = e.k.height / dpr; if (X + w > W) { X = 6; Y += H + gap + lab; H = 0; } e.X = X; e.Y = Y; X += w + gap; H = Math.max(H, h); e.h = h; e.row = Y; } const T = Y + H + gap + lab;
+  for (const e of cells) e.H = Math.max(...cells.filter((o) => o.row === e.row).map((o) => o.h));
+  c.width = W * dpr; c.height = T * want.length * dpr; c.style.width = W + 'px'; x.scale(dpr, dpr);
+  want.forEach((bg, i) => { x.fillStyle = bgs[bg]; x.fillRect(0, i * T, W, T); for (const e of cells) x.drawImage(e.k, e.X, i * T + e.Y + e.H - e.h, e.k.width / dpr, e.h);
+    if (bg === 'night') { x.globalCompositeOperation = 'multiply'; x.fillStyle = '#5a6a9a'; x.fillRect(0, i * T, W, T); x.globalCompositeOperation = 'source-over'; }
+    if (lab) { x.fillStyle = bg === 'moss' ? '#14212a' : '#c9ddd8'; x.font = '9px system-ui'; for (const e of cells) x.fillText(`${e.n} ${e.f}${e.clip ? ' CLIP' : ''}`, e.X, i * T + e.Y + e.H + 10); } });
+  info.textContent = `${cells.length} frames, ${s} px per unit, ${(performance.now() - t0) | 0} ms`;
+}
+document.title = 'ready';
+</script>

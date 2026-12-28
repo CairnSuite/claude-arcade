@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Night Plow album</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../src/album.css"></head>
+<body><div id="ui" data-screen="album"></div>
+<script type="module">
+// ?today=2026-12-25 &bare=1 (no saved nights, no months)
+import { albumNode } from '../src/album.js';
+import { PAINTS } from '../src/paint.js';
+import { ICON } from '../src/art.js';
+import { MONTHS } from '../src/season.js';
+const Q = new URLSearchParams(location.search), today = Q.get('today') || '2026-12-25', bare = Q.has('bare');
+const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const btn = (cls, text, icon, fn, o = {}) => { const b = el(`<button type="button" class="${cls}" ${o.aria ? `aria-label="${o.aria}"` : ''}>${icon ? ICON[icon] : ''}${text ? `<span>${text}</span>` : ''}</button>`); b.onclick = () => fn(b); return b; };
+const pic = seed => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 120; c.height = 80; let s = seed * 7919 + 3; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  g.fillStyle = ['#ffcf9b', '#f7b6a0', '#ffdca8'][seed % 3]; g.fillRect(0, 0, 120, 80); for (let k = 0; k < 4; k++) { g.fillStyle = ['#cdb4dc', '#eedbe6', '#b9a3d2', '#f4e8ef'][k]; g.beginPath(); g.moveTo(0, 80); const y = 26 + k * 14; g.lineTo(0, y); g.bezierCurveTo(120 * r(), y - 12, 120 * r(), y + 12, 120, y - 4); g.lineTo(120, 80); g.fill(); }
+  for (let k = 0; k < 6; k++) { const x = r() * 110, y = 30 + r() * 36; g.fillStyle = ['#a2452f', '#3b5a8c', '#5a4a86'][k % 3]; g.fillRect(x, y, 14, 10); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x + 7, y - 8); g.lineTo(x + 16, y); g.fill(); g.fillStyle = '#ffd483'; g.fillRect(x + 4, y + 3, 4, 5); } return c.toDataURL('image/jpeg', .7); };
+const days = {}; if (!bare) { [2, 5, 6, 11, 14, 20, 24].forEach((d, i) => { days[`2026-12-${String(d).padStart(2, '0')}`] = { s: [7, 1, 3, 7, 5, 7, 3][i], g: [7, 0, 0, 1, 0, 5, 0][i], h: 2.1 + i * .3, t: 150 + i * 23, p: i === 4 ? '' : pic(i + 1) }; }); for (let d = 1; d < 13; d++) days[`2026-11-${String(d * 2).padStart(2, '0')}`] = { s: 7, g: d % 3 ? 0 : 7, h: 3, t: 200, p: pic(d + 20) }; }
+const months = bare ? [] : MONTHS;
+window.__played = [];
+const n = albumNode({ el, btn, close() {}, save: { days, paints: [] }, today, play: d => __played.push(d), paints: PAINTS, months, goal: 10, first: '2026-01-01' });
+document.getElementById('ui').append(n); n.primary.focus();
+</script></body></html>

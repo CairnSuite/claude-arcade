@@ -1,0 +1,17 @@
+{
+  "name": "night-plow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Drive a small snowplow through a sleeping town and light a home with every street you open.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node tools/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>How it works harness</title>
+<link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/src/ui/ui.css"><link rel="stylesheet" href="/src/ui/howto.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#16242f}#go{position:fixed;left:20px;top:20px;padding:14px 20px;font:600 16px ui-rounded,system-ui}</style>
+<button id="go">How it works</button>
+<script type="module">
+// ?p=3 opens on page 3. window.T.book has open(page), close(), page. ?bare=1 leaves the real art out.
+import { createHowto } from '/src/ui/howto.js'; import { drawIcon } from '/src/art/atlas.js';
+const q = new URLSearchParams(location.search), book = createHowto({ atlasIcon: q.has('bare') ? () => { throw new Error('no art'); } : drawIcon });
+document.body.append(book.el); document.getElementById('go').onclick = () => book.open(); window.T = { book, leaked: 0 };
+addEventListener('keydown', () => { T.leaked++; });
+if (q.has('p')) book.open(+q.get('p'));
+</script></html>

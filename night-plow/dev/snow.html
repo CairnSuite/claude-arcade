@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0d1230}canvas{width:100vw;height:100vh;display:block;touch-action:none}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three'; import {createRenderer} from '../src/render.js'; import {Snow} from '../src/snow.js'; import {Plow} from '../src/plow.js'; import {Fx} from '../src/fx.js'; import {createInput} from '../src/input.js'; import {testLevel,testVehicle} from './testlevel.js'; import {damp} from '../src/util.js';
+const q=new URLSearchParams(location.search), R=createRenderer(document.getElementById('c')), lv=testLevel(R), snow=new Snow({size:lv.size,solid:lv.solid,h:lv.h0,road:lv.road,section:lv.section,sections:3});
+snow.hill=lv.hill; R.setLevel(lv,snow); lv.lamps.forEach(l=>l.handle=R.lamps.add(l)); R.setDawn(+(q.get('d')||0)); R.env.snowfall=lv.snowfall;
+let make=testVehicle; try{ if(!q.get('t')) make=(await import('../src/vehicles.js')).makeVehicle; const mv=make; make=(R)=>mv(q.get('v')||'pip',R,R.makeMaterial({noCut:true,soft:.2,lift:.075})); }catch(e){console.log('no vehicles',e.message)}
+const v=make(R), fx=new Fx(R); R.scene.add(v.group); fx.reset(snow); fx.setVehicle(v);
+const plow=new Plow(v,lv,snow,{heave:e=>{if(e.vol>.05)fx.clods(e);fx.shake(.12+e.n*.4);window.last=e},blow:e=>fx.stream(e),bump:(c,p,x,z)=>{fx.poof(x,.6,z,p)}}); plow.summit={x:lv.hill.x,z:lv.hill.z,h:0};
+const inp=createInput(document.getElementById('c'),{heave:()=>plow.heave(),pause(){},mute(){}}); const yaw=.22; inp.yaw=yaw; const cam={x:plow.x,z:plow.z};
+window.cmd=null; window.st={sim:0,n:0,max:0}; window.W={plow,snow,R,lv,fx,inp};
+function frame(dt){const c=window.cmd||inp.update(dt); const t=performance.now(); plow.update(dt,c); fx.work(plow,dt); fx.update(dt); const e=performance.now()-t; st.sim+=e; st.n++; st.max=Math.max(st.max,e); if(st.n%20==0) snow.summit(lv.hill.x,lv.hill.z,lv.hill.r,plow.summit);
+ v.group.updateMatrixWorld(true); const U=R.uniforms, s=Math.sin(plow.h),k=Math.cos(plow.h);
+ v.headlights.forEach((l,i)=>i<2&&U.uHeadP.value[i].copy(l).applyMatrix4(v.group.matrixWorld)); U.uHeadD.value.set(s,-.16,-k).normalize(); U.uHeadC.value.set(1,.84,.6).multiplyScalar(1.7); const b=new THREE.Vector3().copy(v.beacon).applyMatrix4(v.group.matrixWorld); U.uBeacon.value.set(b.x,b.y,b.z,1.1); U.uBeaconD.value.set(Math.sin(plow.beaconA),-Math.cos(plow.beaconA)); U.uPlow.value.set(plow.x,.8,plow.z); U.uCut.value=1;
+ fx.shafts(plow,1,.4);
+ cam.x=damp(cam.x,plow.x+plow.vx*.55,3,dt);cam.z=damp(cam.z,plow.z+plow.vz*.55,3,dt); const asp=R.camera.aspect, D=(+(q.get('z')||1))*Math.max(38,18.5/(2*Math.tan(14*Math.PI/180)*asp)), p=50*Math.PI/180; const cs=Math.cos(p)*D;
+ R.camera.position.set(cam.x+Math.sin(yaw)*cs,Math.sin(p)*D,cam.z+Math.cos(yaw)*cs);R.camera.lookAt(cam.x,0,cam.z);}
+let last=performance.now(); window.manual=false; window.step=(n,dt=1/60)=>{for(let i=0;i<n;i++)frame(dt)};
+(function loop(){const n=performance.now(),dt=Math.min(1/30,(n-last)/1000);last=n;if(!window.manual)frame(dt);R.render(dt);requestAnimationFrame(loop)})();
+// follow the test lane
+window.follow=(z1,off=0,steps=2000)=>{const dir=Math.sign(z1-plow.z);let i=0;while(i++<steps&&(z1-plow.z)*dir>0){const tz=plow.z+dir*4,tx=lv.cx(tz)+off;window.cmd={active:true,x:tx-plow.x,z:tz-plow.z,mag:1};frame(1/60);if(i%3==0)snow.eachDirty(()=>{})}};
+</script>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>soft green</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="A quiet game of golf on a blanket. Press and pull the lawn to roll a sleepy ball home to bed.">
+<meta name="theme-color" content="#d5d5bd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="soft green">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+html, body { margin: 0; height: 100%; background: #d5d5bd; overflow: hidden; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#sorry { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; padding: 24px; color: #33463a; font: 17px/1.5 ui-rounded, system-ui, sans-serif; text-align: center; }
+#sorry.on { display: grid; }
+</style>
+<link rel="stylesheet" href="src/ui.css">
+<link rel="stylesheet" href="src/howto.css">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/world.js">
+<link rel="modulepreload" href="src/render.js">
+</head>
+<body>
+<canvas id="c" aria-label="the lawn"></canvas>
+<div id="ui"></div>
+<div id="sorry" role="alert"><noscript><style>#sorry { display: grid }</style>soft green needs javascript to grow.</noscript></div>
+<script type="module">
+const sorry = async (text) => {
+  const box = document.getElementById('sorry'); box.classList.add('on'); document.getElementById('c').style.display = 'none';
+  try { const { lettering } = await import('./src/type.js'); box.replaceChildren(lettering(text, { size: 19, align: 'center', width: Math.min(420, innerWidth - 48) })); } catch { box.textContent = text; }
+};
+let gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch {}
+if (!gl) sorry('this lawn needs webgl 2, and this browser has none to spare. a newer one will do nicely.');
+else {
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  import('./src/main.js').catch((e) => { console.error(e); sorry('something came unstitched. a refresh usually mends it.'); });
+}
+</script>
+</body>
+</html>

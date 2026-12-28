@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Night Plow UI harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../style.css"></head>
+<body><canvas id="game"></canvas><div id="ui"></div>
+<script type="module">
+// ?screen=title|nights|lift|garage|sign|hud|hud0|full|sun|hint|dawn(&take)|pause|result|result2|toast|fail  &stamps=n  &dawn=1  &touch=0|1
+import { createUI } from '../src/ui.js';
+import { load } from '../src/save.js';
+const Q = new URLSearchParams(location.search), screen = Q.get('screen') || 'title';
+const NIGHTS = ['Maple Lane', "Baker's Corner", 'Pond Street', 'Lantern Point', 'The 4:15', 'Cul-de-sac', 'Clock Tower', 'The Big One'].map((name, i) => ({ id: 'n' + (i + 1), name, hill: { target: 2 + i * .4 } }));
+
+// A still of the town: flat shapes, dark blue night or gold dawn.
+function paint(c, w, h, dawn, seed = 3) {
+  c.width = w; c.height = h; const g = c.getContext('2d'); let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const P = dawn ? ['#ffcf9b', '#f2a59a', '#cdb4dc', '#eedbe6', '#b9a3d2'] : ['#0d1230', '#1a2354', '#2a3576', '#4a5cab', '#1c2136'];
+  g.fillStyle = P[0]; g.fillRect(0, 0, w, h); g.fillStyle = P[1]; g.fillRect(0, 0, w, h * .24);
+  for (let k = 0; k < 4; k++) { g.fillStyle = [P[2], P[3], P[2], P[3]][k]; g.beginPath(); g.moveTo(0, h); const y = h * (.24 + k * .19); g.lineTo(0, y); g.bezierCurveTo(w * r(), y - h * .1, w * r(), y + h * .1, w, y - h * .03); g.lineTo(w, h); g.fill(); }
+  g.strokeStyle = P[4]; g.lineWidth = w * .1; g.beginPath(); g.moveTo(w * .3, h); g.bezierCurveTo(w * .4, h * .6, w * .8, h * .7, w * .6, h * .3); g.stroke();
+  for (let k = 0; k < 9; k++) { const x = r() * w, y = h * (.3 + r() * .5), z = h * .06; g.fillStyle = ['#a2452f', '#3b5a8c', '#5a4a86'][k % 3]; g.fillRect(x, y, z * 1.4, z); g.fillStyle = dawn ? '#fff' : '#b9cbff'; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + z * .7, y - z * .8); g.lineTo(x + z * 1.4 + 4, y); g.fill(); g.fillStyle = '#ffd483'; g.fillRect(x + z * .3, y + z * .3, z * .3, z * .4); }
+}
+const dawn = Q.has('dawn') || screen === 'dawn' || screen.startsWith('result');
+const bg = document.getElementById('game'); paint(bg, innerWidth, innerHeight, dawn);
+const shotOf = seed => { const c = document.createElement('canvas'); paint(c, 720, 480, true, seed); return c.toDataURL('image/jpeg', .8); };
+
+localStorage.clear();
+const save = load(), n = +(Q.get('stamps') ?? 7), lines = ["All quiet on Maple Lane. Kettle's on.", 'Good hill. The sleds are out already.', 'Three lost things are home again.', 'Home before the owl.'];
+for (let i = 0, k = 0; k < n && i < 8; i++) { const id = 'n' + (i + 1), st = save.stamps[id] = {}; for (const x of ['streets', 'hill', 'items']) { if (k < n) { st[x] = true; k++; } if (i === 1 && x === 'hill') break; } save.best[id] = { hill: 2.1 + i * .3, time: 150 + i * 21, line: lines[i % 4], date: 'DEC 24' }; save.postcards[id] = shotOf(i * 77 + 5); }
+const log = window.__log = [], handlers = {};
+for (const k of ['onStart', 'onDaily', 'onSnowDay', 'onResume', 'onRestart', 'onVehicle', 'onMute', 'onLetSunUp', 'onHeave', 'onNext', 'onTakePostcard', 'onGaragePreview', 'sound']) handlers[k] = (...a) => { log.push([k, ...a]); };
+const U = window.U = createUI(document.getElementById('ui'), handlers);
+const touch = Q.has('touch') ? Q.get('touch') === '1' : matchMedia('(pointer: coarse)').matches;
+const S = { name: 'Lantern Point', label: 'Night 4', clockMinutes: 222, awake: 2, total: 6, percent: 34, hillH: 1.4, hillTarget: 2.4, items: [{ kind: 'mitten', found: true }, { kind: 'sled', found: false }, { kind: 'trumpet', found: false }], itemsTotal: 3, load: .6, canHeave: true, allAwake: false, dawn: 0, touch };
+window.__S = S;
+const play = o => { Object.assign(S, o); if (o.learnt !== 0) { save.seenHints.steer = 1; } const f = () => { U.hud(S); requestAnimationFrame(f); }; f(); };
+await U.showTitle(save, NIGHTS);
+const R = { index: 0, id: 'n1', name: 'Maple Lane', image: shotOf(9), hillH: 2.6, hillTarget: 2, awake: 4, total: 4, time: 172, tonnes: 86, stamps: { streets: true, hill: true, items: true } };
+({
+  title() {}, nights: () => U.showNights(), garage: () => U.showGarage(save, Q.has('v') ? undefined : undefined), fail: () => U.fail(),
+  async lift() { await U.showNights(); setTimeout(() => document.querySelectorAll('.slot')[+(Q.get('i') ?? 0)].click(), 700); },
+  sign() { U.hideAll(); play({}); U.showSign(NIGHTS[+(Q.get('i') ?? 1)]); },
+  hud() { U.hideAll(); play({ showTime: Q.has('time') }); U.pointer(-.5, innerWidth - 38, innerHeight * .42); U.hillTag(innerWidth * .4, innerHeight * .5, 1.4, 2.4); },
+  hud0() { U.hideAll(); play({ awake: 0, hillH: 0, load: 0, canHeave: false, clockMinutes: 120, total: 4 }); },
+  full() { U.hideAll(); play({ awake: 9, total: 14, load: 1, clockMinutes: 345, items: 3 }); U.hillTag(innerWidth * .4, innerHeight * .5, 2.9, 2.4); },
+  sun() { U.hideAll(); play({ awake: 6, allAwake: true, clockMinutes: 372 }); },
+  hint() { U.hideAll(); play({ learnt: 0, awake: 0, load: 0, canHeave: false, percent: 0 }); },
+  pause() { U.hideAll(); play({}); U.showPause(); },
+  toast() { U.hideAll(); play({}); U.toast('Mitten', 'mitten'); },
+  dawn() { handlers.onTakePostcard = () => U.showResult(R); U.showDawn({ name: 'Maple Lane' }); if (Q.has('take')) setTimeout(() => document.querySelector('.take').click(), 700); },
+  result: () => U.showResult(R),
+  result2: () => U.showResult({ ...R, index: 3, id: 'n4', name: 'Lantern Point', hillH: .4, hillTarget: 3.2, awake: 5, total: 7, time: 0, tonnes: 41, helped: true, stamps: {}, image: shotOf(44) }),
+})[screen]();
+</script></body></html>

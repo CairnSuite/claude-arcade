@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three'; import {createRenderer} from '../src/render.js';
+const R=createRenderer(document.getElementById('c')); const m=R.makeMaterial({snowy:true});
+const mk=(g,c,gl=0)=>{g=g.toNonIndexed();g.computeVertexNormals();const n=g.attributes.position.count,a=new Float32Array(n*3),b=new Float32Array(n).fill(gl);const k=new THREE.Color(c);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));g.setAttribute('glow',new THREE.BufferAttribute(b,1));return new THREE.Mesh(g,m)};
+let a=mk(new THREE.BoxGeometry(40,1,40),'#dfe8ff');a.position.y=-.5;R.scene.add(a);
+a=mk(new THREE.BoxGeometry(4,3,4),'#ff5a3c');a.position.set(0,1.5,0);R.scene.add(a);a=mk(new THREE.IcosahedronGeometry(1,0),'#ffd483',1);a.position.set(4,1,2);R.scene.add(a);
+R.lamps.add({x:4,z:4,h:3,radius:8,intensity:1});
+R.setDawn(+(new URLSearchParams(location.search).get('d')||0));
+R.camera.position.set(-6,26,24);R.camera.lookAt(0,0,0);
+(function f(){R.render(.016);requestAnimationFrame(f)})();
+</script>

@@ -1,0 +1,146 @@
+/* Driver's handbook: a printed booklet from the glove box. Everything is scoped to .guide. */
+#ui .guide{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,680px);justify-content:center;gap:12px;padding:calc(12px + var(--t)) calc(14px + var(--r)) calc(14px + var(--b)) calc(14px + var(--l));background:rgba(13,18,48,.78);--gink:#1b2150;--gred:#b4372a;animation:gd-open .3s both}
+#ui .guide{pointer-events:auto;touch-action:none}#ui .guide .gd-book.wall{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#ui .guide .gd-head{display:flex;align-items:center;gap:12px;min-width:0}
+#ui .guide .gd-title{flex:1;min-width:0;font-size:19px;min-height:50px;padding:5px 24px 0;white-space:normal}
+#ui .guide .gd-title small{font-size:11px;letter-spacing:.06em}
+#ui .guide .gd-close{flex:none}
+
+#ui .guide .gd-book.wall{position:relative;inset:auto;padding:0 16px 20px;background:var(--paper);color:var(--gink);border-radius:5px;box-shadow:var(--cast);outline:0}
+#ui .guide .gd-strip{display:flex;justify-content:space-between;gap:10px;padding:13px 0 8px;border-bottom:2px solid;font-size:11px;font-weight:800;line-height:1;text-transform:uppercase;letter-spacing:.09em}
+#ui .guide .gd-page{padding-top:14px}
+#ui .guide .gd-page.gd-turn{animation:gd-turn .24s cubic-bezier(.2,.8,.3,1) both;--d:1}
+#ui .guide .gd-page.gd-turn[data-dir="-1"]{--d:-1}
+#ui .guide h2{margin:0;display:flex;align-items:center;gap:9px;font-size:24px;font-weight:900;line-height:1;letter-spacing:-.02em;text-transform:uppercase}
+#ui .guide .gd-num{flex:none;display:grid;place-items:center;width:30px;height:30px;padding-top:2px;border-radius:50%;background:var(--gink);color:var(--paper);font-size:15px;letter-spacing:0}
+
+/* contents */
+#ui .guide .gd-coverhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#ui .guide .gd-glove{padding:6px 9px 3px;border:2px solid;border-radius:4px;color:var(--gred);font-size:11px;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:.08em;transform:rotate(-4deg);white-space:nowrap}
+#ui .guide .gd-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;counter-reset:gd}
+#ui .guide .gd-list li{counter-increment:gd;min-width:0}
+#ui .guide .gd-row{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;margin:0;padding:3px 8px 0;border:0;border-radius:6px;background:rgba(27,33,80,.08);color:inherit;font:inherit;font-size:15px;font-weight:800;line-height:1.1;text-align:left;cursor:pointer;transition:background-color .14s,transform .14s}
+#ui .guide .gd-row::before{content:counter(gd);flex:none;display:grid;place-items:center;width:24px;height:24px;padding-top:1px;margin-top:-3px;border-radius:50%;border:1.6px solid;font-size:12px;font-weight:900;box-sizing:border-box}
+#ui .guide .gd-row .i{width:20px;height:20px;margin-top:-3px}
+#ui .guide .gd-row span{min-width:0}
+#ui .guide .gd-row:active{transform:scale(.97);background:rgba(27,33,80,.16)}
+@media(hover:hover){#ui .guide .gd-row:hover{background:rgba(27,33,80,.15)}}
+#ui .guide .gd-row:focus-visible{outline:3px solid var(--gink);outline-offset:2px}
+
+/* a section */
+#ui .guide .gd-sec{display:grid;gap:14px;align-items:start}
+#ui .guide .gd-fig{min-width:0;display:grid;gap:12px}
+#ui .guide .gd-pic{display:block;width:100%;height:auto;border-radius:7px}
+#ui .guide .gd-pic .f{stroke:#1b2150;stroke-width:.7;paint-order:stroke}
+#ui .guide .gd-text{display:grid;gap:13px;min-width:0}
+#ui .guide .gd-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#ui .guide .gd-rows li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;font-size:16px;font-weight:600;line-height:1.3}
+#ui .guide .gd-rows b{font-weight:900}
+#ui .guide .gd-rows li>span>b:first-child:not(.gd-chip){display:block;font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+#ui .guide .gd-i{width:22px;height:22px}
+#ui .guide kbd{display:inline-block;position:static;height:24px;min-height:0;box-sizing:border-box;vertical-align:1px;min-width:24px;margin:0 4px 3px 0;padding:2px 6px 0;background:none;color:inherit;letter-spacing:0;text-transform:none;border:1.6px solid;border-radius:4px;box-shadow:0 2px 0 currentColor;font:inherit;font-size:12px;font-weight:800;line-height:1.3;text-align:center}
+#ui .guide .gd-chip{display:inline-block;margin-top:3px;padding:6px 10px 3px;border-radius:5px;background:var(--sheet),var(--amber);box-shadow:0 2px 0 var(--amberlo);color:var(--ink);font-size:12px;font-weight:800;line-height:1;text-transform:uppercase;white-space:nowrap}
+
+#ui .guide .gd-stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+#ui .guide .gd-stamps li{display:grid;justify-items:center;align-content:start;gap:3px;font-size:12px;font-weight:600;line-height:1.2}
+#ui .guide .gd-stamps b{font-size:13px;font-weight:900;text-transform:uppercase}
+#ui .guide .gd-rub{display:grid;place-items:center;width:64px;height:64px;transform:rotate(-7deg)}
+#ui .guide .gd-stamps li:nth-child(2) .gd-rub{transform:rotate(5deg)}#ui .guide .gd-stamps li:nth-child(3) .gd-rub{transform:rotate(-3deg)}
+#ui .guide .gd-rubc{width:64px;height:64px;display:block}
+#ui .guide .gd-rub .i{width:44px;height:44px}
+
+#ui .guide .gd-gold{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding-bottom:4px}
+#ui .guide .gd-tile{display:grid;justify-items:center;gap:8px;padding:18px 4px 12px;border-radius:7px;background:var(--sheet),#e8a21c;box-shadow:0 3px 0 #a56a08;color:var(--ink);text-align:center}
+#ui .guide .gd-tile .i{width:34px;height:34px;animation:gd-star 2.4s calc(var(--k)*.3s) ease-in-out 4}
+#ui .guide .gd-tile b{font-size:13px;font-weight:900;line-height:1.05;text-transform:uppercase}
+
+#ui .guide .gd-trucks{width:100%;border-collapse:collapse;text-align:left}
+#ui .guide .gd-trucks thead th{padding:0 0 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+#ui .guide .gd-trucks tbody th{font-size:15px;font-weight:900;padding:9px 6px 6px 0}
+#ui .guide .gd-trucks td{padding:9px 0 6px}
+#ui .guide .gd-trucks tbody tr{border-top:1.5px solid rgba(27,33,80,.22)}
+#ui .guide .gd-pips{display:inline-flex;gap:3px;vertical-align:middle}
+#ui .guide .gd-pips i{width:8px;height:13px;border:1.5px solid;border-radius:2px;box-sizing:border-box}
+#ui .guide .gd-pips i.on{background:currentColor}
+#ui .guide .gd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* page turner, within reach of a thumb */
+#ui .guide .gd-nav{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1.25fr);gap:10px}
+#ui .guide .gd-nav .plate{min-width:0;width:auto;min-height:54px;padding-inline:10px}
+#ui .guide .gd-nav .gd-next{font-size:18px}
+
+@media(min-width:700px){
+  #ui .guide .gd-sec{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px}
+  #ui .guide .gd-list{grid-template-columns:repeat(3,1fr)}
+  #ui .guide .gd-book.wall{padding:0 24px 26px}
+}
+@media(min-width:1000px) and (min-height:700px){
+  #ui .guide{grid-template-columns:minmax(0,860px);align-content:center;grid-template-rows:auto minmax(0,auto) auto;gap:18px}
+  #ui .guide .gd-title{font-size:26px;min-height:60px}
+  #ui .guide .gd-book.wall{min-height:400px}
+  #ui .guide .gd-rows li{font-size:18px}#ui .guide h2{font-size:30px}
+  #ui .guide .gd-nav{justify-self:center;width:520px}
+}
+/* a phone on its side: the book on the left, the controls under the right thumb */
+@media(orientation:landscape) and (max-height:520px){
+  #ui .guide{grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"book head" "book nav";gap:10px 12px;padding-top:calc(10px + var(--t));padding-bottom:calc(10px + var(--b));justify-content:stretch}
+  #ui .guide .gd-book{grid-area:book}
+  #ui .guide .gd-head{grid-area:head;flex-direction:column;align-items:stretch;gap:8px}
+  #ui .guide .gd-close{align-self:flex-end;order:-1}
+  #ui .guide .gd-title{font-size:15px;min-height:44px;padding:5px 22px 0;flex:none}
+  #ui .guide .gd-nav{grid-area:nav;align-self:end;grid-template-columns:58px minmax(0,1fr)}
+  #ui .guide .gd-nav .gd-next{grid-column:1/-1}
+  #ui .guide .gd-sec{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+  #ui .guide .gd-list{grid-template-columns:repeat(3,1fr)}
+  #ui .guide .gd-row{min-height:46px;font-size:14px}
+  #ui .guide .gd-rows li{font-size:15px}#ui .guide h2{font-size:21px}
+  #ui .guide .gd-coverhead{margin-bottom:9px}
+}
+@media(max-width:374px){#ui .guide .gd-row{font-size:14px;gap:6px;padding-inline:6px}#ui .guide .gd-title{font-size:17px}#ui .guide .gd-rows li{font-size:15px}}
+
+/* ---- moving pictures. The resting style of every part is the still picture. ---- */
+#ui .guide .gd-snow,#ui .guide .gd-hill,#ui .guide .gd-glint,#ui .guide .gd-tick,#ui .guide .gd-prize{transform-box:fill-box}
+#ui .guide .gd-plow{animation:gd-plow 6s linear 3}
+#ui .guide .gd-snow{transform-origin:100% 50%;transform:scaleX(0);animation:gd-snow 6s linear 3}
+#ui .guide .gd-l1{animation:gd-l1 6s linear 3}#ui .guide .gd-l2{animation:gd-l2 6s linear 3}
+#ui .guide .gd-crumb{opacity:.45;animation:gd-crumb 6s linear 3}
+#ui .guide .gd-clod{offset-rotate:0deg;offset-distance:var(--d);animation:gd-fly 1.8s calc(var(--k)*-.6s) linear 9}
+#ui .guide .gd-ring{stroke-dashoffset:14;animation:gd-fill 3.6s ease-in-out 4}
+#ui .guide .gd-hill{transform-origin:50% 100%;transform:scaleY(.82);animation:gd-hill 7s ease-in-out 3}
+#ui .guide .gd-mark{transform:translateY(8px);animation:gd-mark 7s ease-in-out 3}
+#ui .guide .gd-glint{transform-origin:50% 50%;animation:gd-twinkle 2.4s calc(var(--k)*.55s) ease-in-out 6}
+#ui .guide .gd-moon{offset-rotate:0deg;offset-distance:62%;animation:gd-arc 9s linear 2}
+#ui .guide .gd-wipe{clip-path:inset(0 0 0 50%);animation:gd-wipe 6s ease-in-out 3}
+#ui .guide .gd-handle{animation:gd-handle 6s ease-in-out 3}
+#ui .guide .gd-tick{transform-origin:50% 50%;animation:gd-in .35s calc(var(--k)*.16s + .3s) backwards}
+#ui .guide .gd-prize{transform-origin:50% 50%;animation:gd-prize .5s 2.3s cubic-bezier(.2,1.5,.4,1) backwards}
+#ui .guide .gd-flake{animation:gd-fall 4s calc(var(--k)*-.5s) linear 5}
+#ui .guide .gd-sign{animation:gd-bob 1.2s ease-in-out 9}
+#ui .guide .gd-drive,#ui .guide .gd-thumb{animation:gd-steer 5s linear 3}
+#ui .guide .gd-carve{stroke-dasharray:100;stroke-dashoffset:18;animation:gd-carve 5s linear 3}
+#ui .guide.gd-rest *{animation-play-state:paused!important}
+#ui[data-calm] .guide,#ui[data-calm] .guide *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#ui .guide,#ui .guide *{animation:none!important;transition:none!important}}
+
+@keyframes gd-open{from{opacity:0}}
+@keyframes gd-turn{from{opacity:0;transform:translateX(calc(var(--d)*22px))}}
+@keyframes gd-plow{0%{transform:translateX(-150px)}55%,100%{transform:none}}
+@keyframes gd-snow{0%{transform:scaleX(1)}55%,100%{transform:scaleX(0)}}
+@keyframes gd-l1{0%,58%{opacity:0}63%,100%{opacity:1}}
+@keyframes gd-l2{0%,72%{opacity:0}78%,100%{opacity:1}}
+@keyframes gd-crumb{0%,8%{opacity:0}9%,55%{opacity:1}100%{opacity:0}}
+@keyframes gd-fly{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes gd-fill{0%{stroke-dashoffset:100}75%,100%{stroke-dashoffset:0}}
+@keyframes gd-hill{0%{transform:scaleY(.3)}50%,60%{transform:scaleY(1)}85%,100%{transform:scaleY(.82)}}
+@keyframes gd-mark{0%{transform:translateY(39px)}50%,100%{transform:translateY(8px)}}
+@keyframes gd-twinkle{0%,100%{transform:none}50%{transform:scale(.35) rotate(45deg)}}
+@keyframes gd-arc{from{offset-distance:2%}to{offset-distance:98%}}
+@keyframes gd-wipe{0%,100%{clip-path:inset(0 0 0 50%)}30%{clip-path:inset(0 0 0 15%)}72%{clip-path:inset(0 0 0 85%)}}
+@keyframes gd-handle{0%,100%{transform:none}30%{transform:translateX(-45.5px)}72%{transform:translateX(45.5px)}}
+@keyframes gd-in{from{opacity:0;transform:scale(.3)}}
+@keyframes gd-prize{from{opacity:.25;transform:scale(.8)}}
+@keyframes gd-fall{0%{transform:translateY(-22px);opacity:0}15%,85%{opacity:1}100%{transform:translateY(40px);opacity:0}}
+@keyframes gd-bob{50%{transform:translateX(7px)}}
+@keyframes gd-steer{0%{transform:translate(-130px,25px)}30%{transform:translate(-87px,6px)}55%{transform:translate(-45px,-13px)}80%{transform:translate(-15px,-1px)}100%{transform:none}}
+@keyframes gd-carve{0%{stroke-dashoffset:100}30%{stroke-dashoffset:73}55%{stroke-dashoffset:48}80%{stroke-dashoffset:28}100%{stroke-dashoffset:18}}
+@keyframes gd-star{0%,100%{transform:none}50%{transform:scale(1.18) rotate(8deg)}}

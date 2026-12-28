@@ -1,0 +1,27 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:transparent}canvas{display:block}</style><canvas id="c"></canvas>
+<script>
+// App icon: a loop of light flowering around a tiny car, seen from above on wet ground.  draw(size, 'rounded'|'square'|'maskable') -> PNG data URL
+function draw(S, kind, small) {
+  const c = document.getElementById('c'); c.width = c.height = S; const g = c.getContext('2d'), T = Math.PI * 2, k = S / 512; g.scale(k, k);
+  if (kind === 'rounded') { g.beginPath(); g.roundRect(0, 0, 512, 512, 116); g.clip(); }
+  let b = g.createRadialGradient(256, 256, 30, 256, 256, 380); b.addColorStop(0, '#24424a'); b.addColorStop(.55, '#0f2026'); b.addColorStop(1, '#070d10'); g.fillStyle = b; g.fillRect(0, 0, 512, 512);
+  g.translate(256, 256); g.scale(kind === 'maskable' ? .8 : 1, kind === 'maskable' ? .8 : 1); g.rotate(-.2);
+  const N = 6, petal = (r0, r1, w, i, o = 0) => { const a = o + i / N * T; g.save(); g.rotate(a); g.beginPath(); g.moveTo(r0, 0); g.bezierCurveTo(r0 + (r1 - r0) * .2, w * 1.02, r1 * 1.0, w * 1.05, r1, 0); g.bezierCurveTo(r1 * 1.0, -w * 1.05, r0 + (r1 - r0) * .2, -w * 1.02, r0, 0); g.closePath(); g.restore(); };
+  g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round';
+  b = g.createRadialGradient(0, 0, 40, 0, 0, 250); b.addColorStop(0, 'rgba(255,150,70,.5)'); b.addColorStop(.6, 'rgba(255,90,50,.2)'); b.addColorStop(1, 'rgba(255,80,40,0)'); g.fillStyle = b; g.fillRect(-256, -256, 512, 512);
+  if (!small) for (let i = 0; i < N; i++) { petal(70, 196, 70, i, T / N / 2); g.fillStyle = 'rgba(255,186,90,.2)'; g.fill(); g.lineWidth = 5; g.strokeStyle = 'rgba(255,190,110,.55)'; g.stroke(); }
+  for (let i = 0; i < N; i++) { petal(60, 224, 88, i); b = g.createRadialGradient(0, 0, 60, 0, 0, 224); b.addColorStop(0, 'rgba(255,190,90,.12)'); b.addColorStop(1, 'rgba(255,84,48,.6)'); g.fillStyle = b; g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+  for (const [w, s, o] of small ? [[40, '#ff6a3c', .5], [24, '#ffb457', 1]] : [[44, '#ff5a2e', .16], [30, '#ff6a3c', .34], [17, '#ff8a4c', .95], [8, '#fff0cf', 1]]) { g.globalAlpha = o; g.lineWidth = w; g.strokeStyle = s; g.beginPath();
+    for (let i = 0; i <= 360; i++) { const a = i / 360 * T, q = 150 + 62 * Math.pow(Math.abs(Math.cos(a * N / 2)), .8); g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.stroke(); } g.globalAlpha = 1;
+  // the car
+  g.rotate(-.55); const z = small ? 1.45 : 1.12; g.scale(z, z);
+  g.fillStyle = 'rgba(4,9,11,.62)'; g.beginPath(); g.ellipse(0, 6, 88, 58, 0, 0, T); g.fill();
+  g.fillStyle = '#10171a'; for (const x of [-38, 38]) for (const y of [-41, 41]) { g.beginPath(); g.roundRect(x - 15, y - 9, 30, 18, 7); g.fill(); }
+  g.fillStyle = '#f6efe0'; g.beginPath(); g.roundRect(-68, -39, 136, 78, 31); g.fill();
+  g.fillStyle = '#17282f'; g.beginPath(); g.moveTo(8, -29); g.quadraticCurveTo(38, -26, 38, 0); g.quadraticCurveTo(38, 26, 8, 29); g.quadraticCurveTo(16, 0, 8, -29); g.fill(); g.beginPath(); g.moveTo(-38, -26); g.quadraticCurveTo(-50, 0, -38, 26); g.lineTo(-29, 26); g.quadraticCurveTo(-36, 0, -29, -26); g.fill();
+  g.fillStyle = '#ff4a26'; for (const y of [-25, 13]) { g.beginPath(); g.roundRect(-72, y, 12, 13, 5); g.fill(); }
+  g.fillStyle = '#ffd884'; for (const y of [-26, 13]) { g.beginPath(); g.roundRect(57, y, 11, 13, 5); g.fill(); }
+  return c.toDataURL('image/png');
+}
+</script>

@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>Night Plow model sheet</title>
+<style>html,body{margin:0;height:100%;background:#0d1230;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style>
+<canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+// ?set=homes|marks|cars|folk|items|props  &dawn=0..1  &awake=1  &one=index  &yaw=deg &pitch=deg &spin=1 &wake=seconds
+import * as THREE from 'three';
+import { createRenderer } from '../src/render.js';
+import { mulberry32 } from '../src/util.js';
+import * as M from '../src/models.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, set = q.get('set') || 'homes';
+const R = createRenderer(document.getElementById('c')), mat = R.makeMaterial({}), rng = mulberry32(num('seed', 5)); R.adaptive = false; R.setDawn(num('dawn', 0));
+const things = [], add = (o, x, z) => { o.position?.set(x, o.position.y, z); R.scene.add(o); return o; };
+const g = new M.Geo(); g.ink('#dfe8ff').at([0, -.4, 0], () => g.box(160, .4, 160, 0)); R.scene.add(new THREE.Mesh(g.build(), mat));
+let list = [], gap = 10, cols = 4, updates = [];
+if (set === 'homes') { list = M.HOME_KINDS.map((k, i) => () => M.makeHouse(k, mulberry32(i + 3), R, i, mat)); }
+if (set === 'marks') { list = M.LANDMARK_KINDS.map((k, i) => () => M.makeLandmark(k, mulberry32(i + 3), R, mat)); gap = 13; }
+if (set === 'cars') { list = M.VEHICLE_KINDS.map(k => () => { const v = M.makeVehicle(k, R, mat), p = new THREE.Group(); p.add(v.group); v.group.rotation.y = num('turn', 0) * Math.PI / 180; if (v.chute && !q.has('turn')) v.chute.rotation.y = -.6; return { group: p }; }); gap = 5.4; cols = 3; }
+if (set === 'folk') { list = M.FOLK_KINDS.map(k => () => ({ group: M.makePerson(k, R, mat) })); gap = 2.2; cols = 6; }
+if (set === 'items') { list = M.ITEM_KINDS.map(k => () => ({ group: M.makeItem(k, R, mat) })).concat(() => { const f = M.makeFlag(R); updates.push(t => f.update(t, .5)); return { group: f }; }); gap = 1.5; cols = 5; }
+if (set === 'props') { list = M.PROP_KINDS.map(k => () => ({ group: new THREE.Mesh(M.propGeometry(k), mat) })); gap = 3.6; cols = 7; }
+if (q.has('one')) { list = [list[num('one', 0)]]; cols = 1; }
+let tris = 0; const rows = Math.ceil(list.length / cols);
+list.forEach((f, i) => { const o = f(), x = (i % cols - (Math.min(cols, list.length) - 1) / 2) * gap, z = (Math.floor(i / cols) - (rows - 1) / 2) * gap; if (o.place) { o.place(x, z, num('turn', 180) * Math.PI / 180); R.scene.add(o.group); for (const L of o.lamps) L.handle = R.lamps.add(L); if (q.has('awake')) o.wakeNow(); updates.push((t, dt) => o.update(dt, t, ctx)); } else { o.group.position.x = x; o.group.position.z = z; if (!q.has('turn')) o.group.rotation.y += Math.PI * (set === 'props' ? 0 : 1); R.scene.add(o.group); }
+  let n = 0; o.group.traverse(m => { if (m.isMesh) { m.castShadow = true; n += m.geometry.attributes.position.count / 3; } }); tris += n; things.push(o); console.log('model', i, o.kind || '', n | 0); });
+const ctx = { R, level: null, plow: { x: 0, z: 0 }, fx: { powder() {}, smoke() {}, glint() {} } };
+const W = Math.min(cols, list.length) * gap, yaw = num('yaw', 20) * Math.PI / 180, pitch = num('pitch', 34) * Math.PI / 180;
+let y0 = set === 'homes' || set === 'marks' ? 2.4 : .5;
+function frameCam() { const c = R.camera, fv = Math.tan(c.fov * Math.PI / 360), D = num('dist', Math.max(W / 2 / (fv * c.aspect), rows * gap * .6 / fv) + gap * .8); c.position.set(Math.sin(yaw) * Math.cos(pitch) * D, y0 + Math.sin(pitch) * D, Math.cos(yaw) * Math.cos(pitch) * D); c.lookAt(0, y0, 0); }
+window.__m = { R, things, ctx, wake() { for (const h of things) h.wake?.(ctx); }, step(s) { for (let i = 0; i < s * 60; i++) { T += 1 / 60; for (const f of updates) f(T, 1 / 60); } R.render(1 / 60); }, tris };
+let T = 0; if (q.has('wake')) { __m.wake(); __m.step(num('wake', 1)); }
+addEventListener('resize', () => R.resize());
+(function loop() { frameCam(); if (!q.has('wake')) { T += 1 / 60; for (const f of updates) f(T, 1 / 60); } R.render(1 / 60); requestAnimationFrame(loop); })();
+</script>

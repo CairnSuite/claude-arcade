@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Afterglow, how to play</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../../style.css"></head>
+<body><div id="ui" class="ag"></div>
+<script type="module">
+// The How to play screen on its own.  ?input=touch|mouse|keys  &reduced=1  &page=drive|circle|cat|...  &stay=0 (stay closed after closing)
+import { HowTo } from './howto.js';
+const q = new URLSearchParams(location.search);
+const h = window.h = new HowTo(document.getElementById('ui'), {
+  input: q.get('input') || 'touch', reduced: q.has('reduced') ? q.get('reduced') !== '0' : undefined,
+  onClose: () => { window.closes = (window.closes || 0) + 1; if (q.get('stay') !== '0') setTimeout(() => h.open(), 700); },
+});
+h.open(q.get('page') || undefined); window.ready = true;
+</script></body></html>

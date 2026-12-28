@@ -1,0 +1,5 @@
+{ "name": "pocket-planet", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "build": "node --expose-internals --no-warnings dev/build.mjs",
+    "test:app": "node dev/embed.mjs" } }
